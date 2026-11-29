@@ -14,6 +14,7 @@
 ### Added
 
 - Add `token_digest` and `expires_at` indexes on `passwordless_sessions`, `Passwordless::Session.expired` scope, and `Passwordless::Session.prune` cleanup helper
+- Add modest default HTML sign-in email (`app/views/passwordless/mailer/sign_in.html.erb`) and `Passwordless::MailerPreview`
 
 ### Changed
 

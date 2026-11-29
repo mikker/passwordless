@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f6f6f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #18181b; -webkit-font-smoothing: antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f6f6f7; padding: 40px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 460px; background-color: #ffffff; border: 1px solid #e4e4e7; border-radius: 10px; overflow: hidden;">
+            <tr>
+              <td style="padding: 32px 32px 24px 32px;">
+                <h1 style="margin: 0 0 12px 0; font-size: 20px; line-height: 1.3; font-weight: 600; color: #18181b;">
+                  <%= t("passwordless.mailer.sign_in.heading") %>
+                </h1>
+                <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.5; color: #52525b;">
+                  <%= t("passwordless.mailer.sign_in.intro") %>
+                </p>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px 0;">
+                  <tr>
+                    <td align="center" style="background-color: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 8px; padding: 16px 20px;">
+                      <span style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 28px; font-weight: 700; letter-spacing: 0.25em; color: #18181b;"><%= @token %></span>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px 0;">
+                  <tr>
+                    <td align="center">
+                      <a href="<%= @magic_link %>" style="display: inline-block; background-color: #18181b; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 600; padding: 12px 24px; border-radius: 8px;">
+                        <%= t("passwordless.mailer.sign_in.button") %>
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #71717a;">
+                  <%= t("passwordless.mailer.sign_in.fallback") %><br />
+                  <a href="<%= @magic_link %>" style="color: #52525b; word-break: break-all;"><%= @magic_link %></a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 16px 32px 24px 32px; border-top: 1px solid #f4f4f5;">
+                <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #a1a1aa;">
+                  <%= t("passwordless.mailer.sign_in.footer") %>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
