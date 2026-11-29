@@ -107,6 +107,14 @@ module Passwordless
       assert_equal "/users/sign_in/#{Session.last!.identifier}", path
     end
 
+    test("POST /:passwordless_for/sign_in -> ERROR / missing email param returns 404 instead of 500") do
+      post("/users/sign_in", params: {passwordless: {token: "only-token"}})
+
+      assert_equal 404, status
+      assert_equal 0, ActionMailer::Base.deliveries.size
+      assert_template "passwordless/sessions/new"
+    end
+
     test("POST /:passwordless_for/sign_in -> ERROR / not found and paranoid disabled does not persist alert") do
       post("/users/sign_in", params: {passwordless: {email: "A@a"}})
 
