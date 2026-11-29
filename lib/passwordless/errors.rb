@@ -13,5 +13,8 @@ module Passwordless
     # Raise this exception when the token has been previously claimed
     class TokenAlreadyClaimedError < StandardError
     end
+    # Raise this exception when too many failed token attempts have been made.
+    class TooManyAttemptsError < StandardError
+    end
   end
 end

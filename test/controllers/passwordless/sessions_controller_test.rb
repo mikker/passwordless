@@ -233,15 +233,33 @@ module Passwordless
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR / missing token param returns 403") do
       passwordless_session = create_pwless_session(token: "hi")
 
-      with_config(combat_brute_force_attacks: true) do
-        patch(
-          "/users/sign_in/#{passwordless_session.identifier}",
-          params: {passwordless: {email: "a@a"}}
-        )
-      end
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {email: "a@a"}}
+      )
 
       assert_equal 403, status
       assert_nil pwless_session(User)
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> ERROR / locks session after max_token_attempts") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      with_config(max_token_attempts: 2) do
+        patch("/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: "wrong1"}})
+        assert_equal 403, status
+
+        patch("/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: "wrong2"}})
+        assert_equal 303, status
+        assert_redirected_to "/"
+        assert_match "Too many invalid attempts", flash.alert
+
+        # Even the valid token is now rejected
+        patch("/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: "hi"}})
+        assert_equal 303, status
+        assert_redirected_to "/"
+        assert_nil pwless_session(User)
+      end
     end
 
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR") do

@@ -9,6 +9,34 @@ module Passwordless
       assert_equal [available], Session.available.all
     end
 
+    test("scope: expired and .prune") do
+      available = create_session
+      expired = create_session(expires_at: 1.hour.ago)
+
+      assert_includes Session.expired, expired
+      refute_includes Session.expired, available
+
+      deleted = Session.prune
+      assert_operator deleted, :>=, 1
+      assert_equal [available], Session.all.to_a
+    end
+
+    test("#authenticate increments failed_attempts and raises TooManyAttemptsError at limit") do
+      session = create_session(token: "hi")
+
+      with_config(max_token_attempts: 2) do
+        refute session.authenticate("wrong")
+        assert_equal 1, session.failed_attempts
+
+        refute session.authenticate("wrong-again")
+        assert_equal 2, session.failed_attempts
+
+        assert_raises(Passwordless::Errors::TooManyAttemptsError) do
+          session.authenticate("hi")
+        end
+      end
+    end
+
     test("#authenticate") do
       session = create_session(token: "hi")
 

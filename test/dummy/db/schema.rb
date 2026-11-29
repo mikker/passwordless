@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2023_06_21_085550) do
+ActiveRecord::Schema[7.2].define(version: 2026_04_01_000000) do
   create_table "admins", force: :cascade do |t|
     t.string "email"
     t.datetime "created_at", null: false
@@ -28,8 +28,11 @@ ActiveRecord::Schema[8.0].define(version: 2023_06_21_085550) do
     t.string "identifier", null: false
     t.datetime "created_at", precision: nil, null: false
     t.datetime "updated_at", precision: nil, null: false
+    t.integer "failed_attempts", default: 0, null: false
     t.index ["authenticatable_type", "authenticatable_id"], name: "authenticatable"
+    t.index ["expires_at"], name: "index_passwordless_sessions_on_expires_at"
     t.index ["identifier"], name: "index_passwordless_sessions_on_identifier", unique: true
+    t.index ["token_digest"], name: "index_passwordless_sessions_on_token_digest"
   end
 
   create_table "users", force: :cascade do |t|
