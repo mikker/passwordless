@@ -272,6 +272,7 @@ module Passwordless
       assert_match "Your session has expired", flash.alert
 
       assert_nil pwless_session(User)
+      assert_not passwordless_session.reload.claimed?
     end
 
     test("PATCH /:passwordless_for/sign_in/:id -> after_session_confirm with request object") do
