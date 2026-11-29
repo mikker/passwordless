@@ -2,18 +2,16 @@ source "https://rubygems.org"
 
 gemspec(path: "..")
 
-gem "rails", "~> 7.0.0"
+gem "rails", "~> 7.2.0"
 gem "puma"
-gem "sqlite3", "~> 1.4"
+gem "sqlite3", "~> 2"
 gem "yard"
-gem "concurrent-ruby", "1.3.4"
-gem "bigdecimal"
 
 group :test do
   gem "capybara", require: false
-  gem "codecov", require: false
   gem "minitest", "~> 5.0"
   gem "rails-controller-testing"
+  gem "simplecov", require: false
   gem "ostruct"
   gem "benchmark"
 end

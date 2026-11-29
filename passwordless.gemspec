@@ -21,6 +21,8 @@ Gem::Specification.new do |s|
     "rubygems_mfa_required" => "true"
   }
 
-  s.add_dependency("rails", ">= 5.1.4")
+  s.required_ruby_version = ">= 3.2"
+
+  s.add_dependency("rails", ">= 7.2")
   s.add_dependency("bcrypt", ">= 3.1.11")
 end
