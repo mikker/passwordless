@@ -45,13 +45,6 @@ module Passwordless
         defaults
       )
 
-      # GET /:passwordless_for/sign_out
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "destroy"}.merge(defaults),
-        {method: :get, path: "/users/sign_out"},
-        defaults
-      )
-
       assert_equal "/users/sign_in", url_helpers.users_sign_in_path
     end
 
@@ -96,12 +89,9 @@ module Passwordless
         defaults
       )
 
-      # GET /:passwordless_for/sign_out
-      assert_recognizes(
-        {controller: "admin/sessions", action: "destroy"}.merge(defaults),
-        {method: :get, path: "/admins/sign_out"},
-        defaults
-      )
+      assert_raises(ActionController::RoutingError) do
+        Rails.application.routes.recognize_path("/admins/sign_out", method: :get)
+      end
 
       assert_equal "/admins/sign_in", url_helpers.admins_sign_in_path
     end

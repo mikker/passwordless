@@ -95,7 +95,7 @@ module Passwordless
       end
     end
 
-    # match '/:resource/sign_out', via: %i[get delete].
+    # delete '/:resource/sign_out'
     #   Signs user out. Redirects to root_path
     # @see ControllerHelpers#sign_out
     def destroy

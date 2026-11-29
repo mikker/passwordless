@@ -45,8 +45,13 @@ module Passwordless
       def passwordless_sign_out(cls = nil, only_path: false)
         cls ||= "User".constantize
         resource = cls.model_name.to_s.tableize
+        sign_out_url = Passwordless.context.url_for(resource, action: "destroy", only_path: only_path)
 
-        visit(Passwordless.context.url_for(resource, action: "destroy", only_path: only_path))
+        if respond_to?(:page) && page.driver.respond_to?(:submit)
+          page.driver.submit(:delete, sign_out_url, {})
+        else
+          visit(sign_out_url)
+        end
       end
 
       def passwordless_sign_in(resource, only_path: false)
