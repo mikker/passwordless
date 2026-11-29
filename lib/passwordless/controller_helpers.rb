@@ -63,10 +63,16 @@ module Passwordless
       passwordless_session.claim! if Passwordless.config.restrict_token_reuse
 
       if defined?(reset_session)
-        old_session = session.dup.to_hash
+        redirect_key = redirect_session_key(passwordless_session.authenticatable_type)
+        preserved = {}
+        allowed_keys = [redirect_key.to_s, "flash"] + Array(Passwordless.config.preserve_session_keys).map(&:to_s)
+        session.to_hash.each_pair do |k, v|
+          preserved[k] = v if allowed_keys.include?(k.to_s)
+        end
+
         # allow usage outside controllers
         reset_session
-        old_session.each_pair { |k, v| session[k.to_sym] = v }
+        preserved.each_pair { |k, v| session[k] = v }
       end
 
       key = session_key(passwordless_session.authenticatable_type)

@@ -39,6 +39,7 @@ module Passwordless
     option :timeout_at, default: lambda { 10.minutes.from_now }
 
     option :redirect_back_after_sign_in, default: true
+    option :preserve_session_keys, default: []
     option :redirect_to_response_options, default: {}
     option :success_redirect_path, default: "/"
     option :failure_redirect_path, default: "/"
