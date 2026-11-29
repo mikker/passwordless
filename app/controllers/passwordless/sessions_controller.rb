@@ -18,7 +18,12 @@ module Passwordless
     #   Creates a new Session record then sends the magic link
     #   redirects to sign in page with generic flash message.
     def create
-      handle_resource_not_found unless @resource = find_authenticatable
+      @resource = find_authenticatable
+
+      if @resource.nil?
+        return handle_resource_not_found
+      end
+
       @session = build_passwordless_session(@resource)
 
       if @session.save
@@ -49,7 +54,7 @@ module Passwordless
     #   Shows the form for confirming a Session record.
     #   renders sessions/show.html.erb.
     def show
-      @session = passwordless_session
+      @session = find_passwordless_session_or_paranoid
     end
 
     # patch "/:resource/sign_in/:id"
@@ -61,7 +66,7 @@ module Passwordless
     # @see ControllerHelpers#sign_in
     # @see ControllerHelpers#save_passwordless_redirect_location!
     def update
-      @session = passwordless_session
+      @session = find_passwordless_session_or_paranoid
 
       authenticate_and_sign_in(@session, passwordless_session_params[:token])
     end
@@ -154,7 +159,7 @@ module Passwordless
     private
 
     def authenticate_and_sign_in(session, token)
-      if session.authenticate(token)
+      if session.persisted? && session.authenticate(token)
         sign_in(session)
         call_after_session_confirm(session, request)
         redirect_to(
@@ -162,7 +167,7 @@ module Passwordless
           status: :see_other,
           **redirect_to_options
         )
-      elsif session.max_attempts_exceeded?
+      elsif session.persisted? && session.max_attempts_exceeded?
         flash.alert = I18n.t("passwordless.sessions.errors.too_many_attempts")
         redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
       else
@@ -222,8 +227,15 @@ module Passwordless
 
     def handle_resource_not_found
       if Passwordless.config.paranoid
-        @resource = authenticatable_class.new(email_field => normalized_email_param)
-        @skip_after_session_save_callback = true
+        redirect_to(
+          Passwordless.context.path_for(
+            authenticatable_class.model_name.to_s.tableize,
+            id: SecureRandom.uuid,
+            action: "show",
+            **default_url_options
+          ),
+          flash: {notice: I18n.t("passwordless.sessions.create.email_sent")}
+        )
       else
         raise(
           ActiveRecord::RecordNotFound,
@@ -233,8 +245,6 @@ module Passwordless
     end
 
     def call_after_session_save
-      return if @skip_after_session_save_callback
-
       if Passwordless.config.after_session_save.arity == 2
         Passwordless.config.after_session_save.call(@session, request)
       else
@@ -265,6 +275,15 @@ module Passwordless
         identifier: params[:id],
         authenticatable_type: authenticatable_type
       )
+    end
+
+    def find_passwordless_session_or_paranoid
+      return passwordless_session unless Passwordless.config.paranoid
+
+      @passwordless_session ||= Session.find_by(
+        identifier: params[:id],
+        authenticatable_type: authenticatable_type
+      ) || Session.new(identifier: params[:id])
     end
 
     def passwordless_session_params

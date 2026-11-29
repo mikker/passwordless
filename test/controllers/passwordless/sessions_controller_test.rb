@@ -94,17 +94,27 @@ module Passwordless
     end
 
     test("POST /:passwordless_for/sign_in -> SUCCESS / not found and paranoid enabled") do
-      with_config(paranoid: true) do
-        post("/users/sign_in", params: {passwordless: {email: "a@a"}})
+      assert_no_difference("Session.count") do
+        with_config(paranoid: true) do
+          post("/users/sign_in", params: {passwordless: {email: "a@a"}})
+        end
       end
 
       assert_equal 302, status
-
       assert_equal 0, ActionMailer::Base.deliveries.size
-      assert_nil Session.last.authenticatable
 
-      follow_redirect!
-      assert_equal "/users/sign_in/#{Session.last!.identifier}", path
+      with_config(paranoid: true) do
+        follow_redirect!
+        assert_equal 200, status
+        assert_template "passwordless/sessions/show"
+        assert_match %r{^/users/sign_in/[0-9a-f-]{36}$}, path
+
+        patch(path, params: {passwordless: {token: "ANYTOK"}})
+        assert_equal 403, status
+        assert_template "passwordless/sessions/show"
+        assert_match "Token is invalid", flash.alert
+        assert_nil pwless_session(User)
+      end
     end
 
     test("POST /:passwordless_for/sign_in -> ERROR / missing email param returns 404 instead of 500") do
