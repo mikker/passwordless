@@ -72,9 +72,9 @@ module Passwordless
 
     # get "/:resource/sign_in/:id/:token"
     #   User visits the link sent to them via email.
-    #   Looks up session record by provided token. Signs in user if a match
-    #   is found. Redirects to either the user's original destination
-    #   or _Passwordless.config.success_redirect_path_.
+    #   By default, renders a confirmation form so email link scanners and
+    #   prefetchers cannot consume single-use tokens via GET.
+    #   When `Passwordless.config.confirm_on_get` is true, signs in immediately.
     #
     # @see ControllerHelpers#sign_in
     # @see ControllerHelpers#save_passwordless_redirect_location!
@@ -85,9 +85,14 @@ module Passwordless
 
       @session = passwordless_session
 
-      artificially_slow_down_brute_force_attacks(params[:token])
-
-      authenticate_and_sign_in(@session, params[:token])
+      if Passwordless.config.confirm_on_get
+        artificially_slow_down_brute_force_attacks(params[:token])
+        authenticate_and_sign_in(@session, params[:token])
+      else
+        @token = params[:token]
+        @destination_path = params[:destination_path]
+        render(:confirm)
+      end
     end
 
     # match '/:resource/sign_out', via: %i[get delete].

@@ -56,6 +56,9 @@ class AuthenticationFlowTest < ActionDispatch::SystemTestCase
 
     visit magic_link
 
+    assert_content "Click below to complete your sign in."
+    click_button "Sign in"
+
     assert_equal "/secret", current_path
     assert_content "Current user: #{alice.email}"
   end

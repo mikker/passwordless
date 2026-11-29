@@ -108,13 +108,15 @@ end
 
 To make Passwordless look like your app, override the bundled views by adding your own. You can manually copy the specific views that you need or copy them to your application with `rails generate passwordless:views`.
 
-Passwordless has 2 action views and 1 mailer view:
+Passwordless has 3 action views and 1 mailer view:
 
 ```sh
 # the form where the user inputs their email address
 app/views/passwordless/sessions/new.html.erb
 # the form where the user inputs their just received token
 app/views/passwordless/sessions/show.html.erb
+# the confirmation button shown when clicking a magic link
+app/views/passwordless/sessions/confirm.html.erb
 # the email with the token and magic link
 app/views/passwordless/mailer/sign_in.text.erb
 ```
@@ -231,6 +233,7 @@ Passwordless.configure do |config|
   config.parent_controller = "ApplicationController"
   config.parent_mailer = "ActionMailer::Base"
   config.restrict_token_reuse = true # Can a token/link be used multiple times?
+  config.confirm_on_get = false # Sign in immediately on GET magic links? (false protects against email link scanners)
   config.token_generator = Passwordless::ShortTokenGenerator.new # Used to generate magic link tokens.
 
   config.expires_at = lambda { 1.year.from_now } # How long until a signed in session expires.

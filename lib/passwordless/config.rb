@@ -31,6 +31,7 @@ module Passwordless
     option :parent_controller, default: "ApplicationController"
     option :parent_mailer, default: "ActionMailer::Base"
     option :restrict_token_reuse, default: true
+    option :confirm_on_get, default: false
     option :token_generator, default: ShortTokenGenerator.new
     option :combat_brute_force_attacks, default: !Rails.env.test?
 

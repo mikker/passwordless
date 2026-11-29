@@ -5,6 +5,7 @@
 ### Breaking changes
 
 - Require Ruby >= 3.2 and Rails >= 7.2 (see [Upgrading to Passwordless 2.0](docs/upgrading_to_2_0.md))
+- Magic-link `GET /:resource/sign_in/:id/:token` now renders a confirmation form (`sessions/confirm.html.erb`) that submits `PATCH` instead of claiming tokens on `GET`, preventing email link scanners from burning tokens (opt back into 1.x behavior via `config.confirm_on_get = true`)
 
 ### Changed
 

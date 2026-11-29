@@ -30,14 +30,13 @@ module Passwordless
       def passwordless_sign_in(resource)
         session = Passwordless::Session.create!(authenticatable: resource)
 
-        magic_link = Passwordless.context.path_for(
+        update_path = Passwordless.context.path_for(
           session,
-          action: "confirm",
-          id: session.to_param,
-          token: session.token
+          action: "update",
+          id: session.to_param
         )
 
-        get(magic_link)
+        patch(update_path, params: {passwordless: {token: session.token}})
         follow_redirect!
       end
     end
@@ -62,6 +61,7 @@ module Passwordless
         )
 
         visit(magic_link)
+        click_button(I18n.t("passwordless.sessions.confirm.confirm")) unless Passwordless.config.confirm_on_get
       end
     end
   end
