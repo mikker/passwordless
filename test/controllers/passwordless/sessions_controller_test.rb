@@ -175,6 +175,53 @@ module Passwordless
       assert_equal "/users/#{passwordless_session.authenticatable.id}", path
     end
 
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / allows safe relative destination_path") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {token: "hi"}, destination_path: "/secret?tab=1"}
+      )
+
+      assert_equal 303, status
+      assert_redirected_to "/secret?tab=1"
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / allows same-origin destination_path") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {token: "hi"}, destination_path: "http://www.example.com/secret"}
+      )
+
+      assert_equal 303, status
+      assert_redirected_to "http://www.example.com/secret"
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / rejects unsafe destination_path schemes and hosts") do
+      %w[
+        javascript:alert(1)
+        data:text/html,hi
+        https:evil.com
+        //evil.com/phish
+        ///evil.com
+        https://evil.com/phish
+        http://www.example.com:8080/other-port
+        relative-no-slash
+      ].each do |unsafe_destination|
+        passwordless_session = create_pwless_session(token: "hi")
+
+        patch(
+          "/users/sign_in/#{passwordless_session.identifier}",
+          params: {passwordless: {token: "hi"}, destination_path: unsafe_destination}
+        )
+
+        assert_equal 303, status, "expected redirect for #{unsafe_destination}"
+        assert_redirected_to "/", "expected fallback to / for #{unsafe_destination.inspect}"
+      end
+    end
+
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR") do
       passwordless_session = create_pwless_session(token: "hi")
 

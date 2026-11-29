@@ -114,8 +114,21 @@ module Passwordless
     end
 
     def passwordless_query_redirect_path
-      query_redirect_uri = URI(params[:destination_path])
-      query_redirect_uri.to_s if query_redirect_uri.host.nil? || query_redirect_uri.host == URI(request.url).host
+      destination = params[:destination_path]
+      return if destination.blank?
+
+      query_redirect_uri = URI.parse(destination)
+      request_uri = URI.parse(request.url)
+
+      if query_redirect_uri.scheme.nil? && query_redirect_uri.host.nil?
+        return unless destination.start_with?("/") && !destination.start_with?("//")
+
+        query_redirect_uri.to_s
+      elsif %w[http https].include?(query_redirect_uri.scheme) &&
+          query_redirect_uri.host == request_uri.host &&
+          query_redirect_uri.port == request_uri.port
+        query_redirect_uri.to_s
+      end
     rescue URI::InvalidURIError, ArgumentError
       nil
     end
