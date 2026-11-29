@@ -27,6 +27,11 @@ en:
     mailer:
       sign_in:
         subject: "Signing in ✨"
+        heading: "Sign in to your account"
+        intro: "Enter this code on the sign-in page, or use the button below to continue directly."
+        button: "Sign in"
+        fallback: "Or copy and paste this link into your browser:"
+        footer: "If you didn't request this email, you can safely ignore it."
         body: |-
           Use this token to complete your sign in: %{token}
 
