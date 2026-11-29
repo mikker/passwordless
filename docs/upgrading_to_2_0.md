@@ -25,3 +25,23 @@ Passwordless.configure do |config|
   config.confirm_on_get = true
 end
 ```
+
+## Sign-out requires `DELETE` (no longer `GET`)
+
+In 1.x, `/:resource/sign_out` matched both `GET` and `DELETE`. Allowing `GET` sign-out exposes users to trivial cross-site logout CSRF (for example, `<img src="https://yourapp.com/users/sign_out">`) and accidental logouts from browser prefetching.
+
+In 2.0, `passwordless_for` maps sign-out to `DELETE` only by default.
+
+- **Update your links:** Use `button_to` (recommended) or Turbo's `link_to`:
+
+```erb
+<%= button_to "Sign out", users_sign_out_path, method: :delete %>
+<%# or with Turbo: %>
+<%= link_to "Sign out", users_sign_out_path, data: { turbo_method: :delete } %>
+```
+
+- **Restoring 1.x behavior:** Pass `sign_out_via: %i[get delete]` to `passwordless_for`:
+
+```ruby
+passwordless_for :users, sign_out_via: %i[get delete]
+```

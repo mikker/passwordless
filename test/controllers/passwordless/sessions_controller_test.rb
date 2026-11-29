@@ -392,7 +392,7 @@ module Passwordless
       patch "/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: passwordless_session.token}}
       assert_not_nil pwless_session(User)
 
-      get "/users/sign_out"
+      delete "/users/sign_out"
       follow_redirect!
 
       assert_equal 200, status
@@ -404,7 +404,7 @@ module Passwordless
 
     test("DELETE /:passwordless_for/sign_out :: When response options are configured ") do
       with_config(redirect_to_response_options: {notice: "my custom notice"}) do
-        get "/users/sign_out"
+        delete "/users/sign_out"
         assert_match "my custom notice", flash[:notice]
       end
     end
