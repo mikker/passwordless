@@ -4,7 +4,11 @@ require "simplecov"
 require "minitest"
 
 SimpleCov.start do
-  add_filter("test/dummy")
+  if respond_to?(:skip)
+    skip("test/dummy")
+  else
+    add_filter("test/dummy")
+  end
 end
 
 if ENV["CI"] && !ENV["CODECOV_TOKEN"].empty?
