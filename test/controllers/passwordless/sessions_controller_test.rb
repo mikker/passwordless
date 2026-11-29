@@ -230,6 +230,20 @@ module Passwordless
       end
     end
 
+    test("PATCH /:passwordless_for/sign_in/:id -> ERROR / missing token param returns 403") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      with_config(combat_brute_force_attacks: true) do
+        patch(
+          "/users/sign_in/#{passwordless_session.identifier}",
+          params: {passwordless: {email: "a@a"}}
+        )
+      end
+
+      assert_equal 403, status
+      assert_nil pwless_session(User)
+    end
+
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR") do
       passwordless_session = create_pwless_session(token: "hi")
 

@@ -157,7 +157,7 @@ module Passwordless
       return unless Passwordless.config.combat_brute_force_attacks
 
       # Make it "slow" on purpose to make brute-force attacks more of a hassle
-      BCrypt::Password.create(token)
+      BCrypt::Password.create(token.to_s)
     end
 
     def authenticate_and_sign_in(session, token)

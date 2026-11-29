@@ -8,7 +8,7 @@ module Passwordless
 
     def digest
       key = self.class.key()
-      OpenSSL::HMAC.hexdigest(ALGORITHM, key, @str)
+      OpenSSL::HMAC.hexdigest(ALGORITHM, key, @str.to_s)
     end
 
     def self.key
