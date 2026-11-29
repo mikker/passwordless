@@ -31,6 +31,10 @@ module Passwordless
       @actions << [:get, args]
     end
 
+    def patch(*args)
+      @actions << [:patch, args]
+    end
+
     def delete(*args)
       @actions << [:delete, args]
     end
@@ -45,6 +49,10 @@ module Passwordless
 
     def visit(*args)
       @actions << [:visit, args]
+    end
+
+    def click_button(*args)
+      @actions << [:click_button, args]
     end
   end
 
@@ -61,8 +69,9 @@ module Passwordless
 
       assert 1, Session.count
       assert alice, Session.last!.authenticatable
+      assert_equal :patch, controller.actions.first.first
       assert_match(
-        %r{/users/sign_in/[a-z0-9-]{36}/[a-z0-9]+}i,
+        %r{/users/sign_in/[a-z0-9-]{36}}i,
         controller.actions.first.last.first
       )
 
@@ -98,8 +107,9 @@ module Passwordless
       assert alice, Session.last!.authenticatable
       assert_match(
         %r{^http://.*/users/sign_in/[a-z0-9-]{36}/[a-z0-9]+}i,
-        controller.actions.last.last.first
+        controller.actions[-2].last.first
       )
+      assert_equal [:click_button, ["Sign in"]], controller.actions.last
 
       controller.passwordless_sign_out
 
