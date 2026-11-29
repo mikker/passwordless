@@ -33,7 +33,7 @@ module Passwordless
     option :restrict_token_reuse, default: true
     option :confirm_on_get, default: false
     option :token_generator, default: ShortTokenGenerator.new
-    option :combat_brute_force_attacks, default: !Rails.env.test?
+    option :max_token_attempts, default: 5
 
     option :expires_at, default: lambda { 1.year.from_now }
     option :timeout_at, default: lambda { 10.minutes.from_now }
