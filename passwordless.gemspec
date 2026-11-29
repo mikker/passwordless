@@ -14,6 +14,12 @@ Gem::Specification.new do |s|
   s.license = "MIT"
 
   s.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
+  s.metadata = {
+    "source_code_uri" => "https://github.com/mikker/passwordless",
+    "changelog_uri" => "https://github.com/mikker/passwordless/blob/master/CHANGELOG.md",
+    "bug_tracker_uri" => "https://github.com/mikker/passwordless/issues",
+    "rubygems_mfa_required" => "true"
+  }
 
   s.add_dependency("rails", ">= 5.1.4")
   s.add_dependency("bcrypt", ">= 3.1.11")
