@@ -79,3 +79,11 @@ Passwordless.configure do |config|
   config.preserve_session_keys = %w[cart_id locale]
 end
 ```
+
+## Stateless `paranoid` mode (no orphaned `Passwordless::Session` rows)
+
+In 1.x, when `config.paranoid = true` and an unknown email address was submitted, Passwordless still persisted a `Passwordless::Session` row with `authenticatable_id = NULL`. Spamming sign-in requests with unknown emails could bloat the `passwordless_sessions` table.
+
+In 2.0, `paranoid` mode redirects to a synthetic UUID confirmation page without writing to the database. Submitting any token on that page returns `403 Forbidden` with the standard "Token is invalid" message, matching the behavior of a real session.
+
+- **Delivery timing:** For maximum protection against timing-based user enumeration in `paranoid` mode, configure `after_session_save` to use `deliver_later` (ActiveJob) instead of `deliver_now`.
