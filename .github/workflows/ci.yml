@@ -4,7 +4,11 @@ on:
   push:
     branches:
       - master
+      - v2
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -13,35 +17,28 @@ jobs:
       fail-fast: false
       matrix:
         ruby:
-          - "3.0"
-          - "3.1"
           - "3.2"
           - "3.3"
           - "3.4"
+          - "4.0"
         gemfile:
           - Gemfile
+          - gemfiles/Gemfile-rails-7-2
+          - gemfiles/Gemfile-rails-8-0
+          - gemfiles/Gemfile-rails-8-1
           - gemfiles/Gemfile-rails-main
-          - gemfiles/Gemfile-rails-7-1
-          - gemfiles/Gemfile-rails-7-0
-          - gemfiles/Gemfile-rails-6-1
         exclude:
-          - gemfile: Gemfile
-            ruby: "3.0"
-          - gemfile: gemfiles/Gemfile-rails-main
-            ruby: "3.0"
-          - gemfile: gemfiles/Gemfile-rails-main
-            ruby: "3.1"
           - gemfile: gemfiles/Gemfile-rails-main
             ruby: "3.2"
-          - gemfile: gemfiles/Gemfile-rails-6-1
-            ruby: "3.4"
-          - gemfile: gemfiles/Gemfile-rails-7-0
-            ruby: "3.4"
+          - gemfile: gemfiles/Gemfile-rails-7-2
+            ruby: "4.0"
+          - gemfile: gemfiles/Gemfile-rails-8-0
+            ruby: "4.0"
     env:
       BUNDLE_GEMFILE: ${{ matrix.gemfile }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
@@ -51,5 +48,3 @@ jobs:
           bin/rails db:migrate RAILS_ENV=test
       - name: test
         run: bin/rails test
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

@@ -12,7 +12,7 @@ gem "benchmark"
 
 group :test do
   gem "capybara", require: false
-  gem "codecov", require: false
   gem "minitest"
   gem "rails-controller-testing"
+  gem "simplecov", require: false
 end
