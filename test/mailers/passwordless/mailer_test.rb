@@ -8,10 +8,13 @@ class Passwordless::MailerTest < ActionMailer::TestCase
     email = Passwordless::Mailer.sign_in(session, "hello")
 
     assert_equal [user.email], email.to
+    assert email.multipart?, "expected multipart (HTML + text) email"
 
     assert_match "Signing in ✨", email.subject
-    assert_match /sign in: hello\n/, email.body.to_s
-    assert_match %r{/sign_in/#{session.identifier}/hello}, email.body.to_s
+    assert_match(/sign in: hello\n/, email.text_part.body.to_s)
+    assert_match(%r{/sign_in/#{session.identifier}/hello}, email.text_part.body.to_s)
+    assert_includes email.html_part.body.to_s, "hello"
+    assert_match(%r{href="http://[^"]*/sign_in/#{session.identifier}/hello"}, email.html_part.body.to_s)
   end
 
   test("sign_in when no token is passed") do
@@ -20,7 +23,8 @@ class Passwordless::MailerTest < ActionMailer::TestCase
 
     email = Passwordless::Mailer.sign_in(session)
 
-    assert_match %r{/sign_in/#{session.identifier}/hello}, email.body.to_s
+    assert_match(%r{/sign_in/#{session.identifier}/hello}, email.text_part.body.to_s)
+    assert_match(%r{/sign_in/#{session.identifier}/hello}, email.html_part.body.to_s)
   end
 
   test("sign in with custom controller") do
@@ -32,15 +36,17 @@ class Passwordless::MailerTest < ActionMailer::TestCase
     assert_equal [admin.email], email.to
 
     assert_match "Signing in ✨", email.subject
-    assert_match /sign in: hello\n/, email.body.to_s
-    assert_match %r{/admins/sign_in/#{session.identifier}/hello}, email.body.to_s
+    assert_match(/sign in: hello\n/, email.text_part.body.to_s)
+    assert_match(%r{/admins/sign_in/#{session.identifier}/hello}, email.text_part.body.to_s)
+    assert_match(%r{/admins/sign_in/#{session.identifier}/hello}, email.html_part.body.to_s)
   end
 
   test("uses default_url_options from config.action_mailer") do
     session = Passwordless::Session.create!(authenticatable: users(:alice), token: "hello")
     email = Passwordless::Mailer.sign_in(session, "hello")
 
-    assert_match %r{www.example.com/users/sign_in/#{session.identifier}/hello}, email.body.to_s
+    assert_match(%r{www.example.com/users/sign_in/#{session.identifier}/hello}, email.text_part.body.to_s)
+    assert_match(%r{www.example.com/users/sign_in/#{session.identifier}/hello}, email.html_part.body.to_s)
   end
 
   test("uses default_url_options from mailer") do
@@ -53,13 +59,23 @@ class Passwordless::MailerTest < ActionMailer::TestCase
       session = Passwordless::Session.create!(authenticatable: users(:alice), token: "hello")
       email = Passwordless::Mailer.sign_in(session, "hello")
 
-      assert_match %r{www.example.org/users/sign_in/#{session.identifier}/hello}, email.body.to_s
+      assert_match(%r{www.example.org/users/sign_in/#{session.identifier}/hello}, email.text_part.body.to_s)
+      assert_match(%r{www.example.org/users/sign_in/#{session.identifier}/hello}, email.html_part.body.to_s)
     end
 
   ensure
     # Reload the mailer again, because the config is reset back to the default
     # after the `with_config` block.
     reload_mailer!
+  end
+
+  test("mailer preview renders sign_in email") do
+    email = Passwordless::MailerPreview.new.sign_in
+
+    assert_equal ["user@example.com"], email.to
+    assert email.multipart?
+    assert_includes email.html_part.body.to_s, "A7K9P2"
+    assert_includes email.text_part.body.to_s, "A7K9P2"
   end
 
   test("uses default from address of parent when default_from_address is nil") do

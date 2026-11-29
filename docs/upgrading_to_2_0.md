@@ -87,3 +87,13 @@ In 1.x, when `config.paranoid = true` and an unknown email address was submitted
 In 2.0, `paranoid` mode redirects to a synthetic UUID confirmation page without writing to the database. Submitting any token on that page returns `403 Forbidden` with the standard "Token is invalid" message, matching the behavior of a real session.
 
 - **Delivery timing:** For maximum protection against timing-based user enumeration in `paranoid` mode, configure `after_session_save` to use `deliver_later` (ActiveJob) instead of `deliver_now`.
+
+## Default HTML sign-in email (multipart HTML + plain text)
+
+In 1.x, Passwordless only shipped a plain-text email template (`sign_in.text.erb`).
+
+In 2.0, Passwordless ships a clean, minimal HTML template (`app/views/passwordless/mailer/sign_in.html.erb`) alongside `sign_in.text.erb`, so sign-in emails are now multipart (`multipart/alternative`).
+
+- **Tests asserting `email.body`:** Because multipart emails store their bodies on `email.text_part.body` and `email.html_part.body` (leaving `email.body` empty), update any tests that match `email.body.to_s` to check `email.text_part.body.to_s` or `email.html_part.body.to_s`.
+- **Customizing the email:** Run `bin/rails generate passwordless:views` to copy both `sign_in.html.erb` and `sign_in.text.erb` into your app.
+- **Plain-text only:** If you prefer plain-text-only emails, override `Passwordless::Mailer` or remove `app/views/passwordless/mailer/sign_in.html.erb` in a custom mailer view path.
