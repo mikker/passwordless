@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- Use constant-time comparison (`ActiveSupport::SecurityUtils.secure_compare`) in `Session#authenticate` and atomic conditional update in `Session#claim!`
+- Harden `destination_path` redirect validation against unsafe schemes (`javascript:`, `data:`, opaque URIs), protocol-relative URLs, and cross-port redirects
+- Require RubyGems MFA and add gem metadata in `passwordless.gemspec`
+
+### Fixed
+
+- Check session timeout before claiming token in `sign_in`
+- Quote `email_field` column name in SQL lookup, handle missing `email`/`token` params without 500s, use configured `email_field` in paranoid mode, and fix `Errors::MissingEmailFieldError` reference
+- Remove Rails 8.2 (`rails/tasks/statistics.rake`) and SimpleCov (`add_filter`) deprecation warnings
+- Use `flash.now` instead of `flash` when rendering (#269)
+- Fix email param retrieval in new session form (#267)
+- Expire session on sign out (#263)
+- Use `SecureRandom` for token generation in `ShortTokenGenerator`
+- Fix spelling in `config/locales/en.yml` (#251)
+
 ## 1.8.1
 
 ### Fixed
