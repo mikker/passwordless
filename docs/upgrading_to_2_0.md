@@ -65,3 +65,17 @@ $ bin/rails db:migrate
 ```
 
 Remove `config.combat_brute_force_attacks` from `config/initializers/passwordless.rb` if you had set it.
+
+## Stricter `reset_session` on sign-in
+
+In 1.x, `sign_in` copied every key from the pre-login Rails `session` back after calling `reset_session`, which allowed arbitrary pre-authentication session state to survive login.
+
+In 2.0, `sign_in` only preserves Passwordless's redirect location key and `flash` across `reset_session`.
+
+- **Preserving app-specific keys (e.g. a guest cart):** Configure an explicit allowlist:
+
+```ruby
+Passwordless.configure do |config|
+  config.preserve_session_keys = %w[cart_id locale]
+end
+```
