@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "bcrypt"
-
 module Passwordless
   # Controller for managing Passwordless sessions
   class SessionsController < Passwordless.config.parent_controller.constantize
@@ -65,8 +63,6 @@ module Passwordless
     def update
       @session = passwordless_session
 
-      artificially_slow_down_brute_force_attacks(passwordless_session_params[:token])
-
       authenticate_and_sign_in(@session, passwordless_session_params[:token])
     end
 
@@ -86,7 +82,6 @@ module Passwordless
       @session = passwordless_session
 
       if Passwordless.config.confirm_on_get
-        artificially_slow_down_brute_force_attacks(params[:token])
         authenticate_and_sign_in(@session, params[:token])
       else
         @token = params[:token]
@@ -158,13 +153,6 @@ module Passwordless
 
     private
 
-    def artificially_slow_down_brute_force_attacks(token)
-      return unless Passwordless.config.combat_brute_force_attacks
-
-      # Make it "slow" on purpose to make brute-force attacks more of a hassle
-      BCrypt::Password.create(token.to_s)
-    end
-
     def authenticate_and_sign_in(session, token)
       if session.authenticate(token)
         sign_in(session)
@@ -174,11 +162,17 @@ module Passwordless
           status: :see_other,
           **redirect_to_options
         )
+      elsif session.max_attempts_exceeded?
+        flash.alert = I18n.t("passwordless.sessions.errors.too_many_attempts")
+        redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
       else
         flash.now.alert = I18n.t("passwordless.sessions.errors.invalid_token")
         render(status: :forbidden, action: "show")
       end
 
+    rescue Errors::TooManyAttemptsError
+      flash.alert = I18n.t("passwordless.sessions.errors.too_many_attempts")
+      redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
     rescue Errors::TokenAlreadyClaimedError
       flash.alert = I18n.t("passwordless.sessions.errors.token_claimed")
       redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)

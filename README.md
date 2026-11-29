@@ -235,6 +235,7 @@ Passwordless.configure do |config|
   config.restrict_token_reuse = true # Can a token/link be used multiple times?
   config.confirm_on_get = false # Sign in immediately on GET magic links? (false protects against email link scanners)
   config.token_generator = Passwordless::ShortTokenGenerator.new # Used to generate magic link tokens.
+  config.max_token_attempts = 5 # Lock out a session after this many failed token guesses (nil to disable).
 
   config.expires_at = lambda { 1.year.from_now } # How long until a signed in session expires.
   config.timeout_at = lambda { 10.minutes.from_now } # How long until a token/magic link times out.

@@ -28,6 +28,17 @@ module Passwordless
       lambda { where("expires_at > ?", Time.current) }
     )
 
+    scope(
+      :expired,
+      lambda { where("expires_at <= ?", Time.current) }
+    )
+
+    # Deletes all expired sessions.
+    # @return [Integer] number of deleted rows
+    def self.prune
+      expired.delete_all
+    end
+
     # save the token in memory so we can put it in emails but only save the
     # hashed version in the database
     attr_reader :token
@@ -38,12 +49,29 @@ module Passwordless
     end
 
     def authenticate(token)
-      return false if token.blank? || token_digest.blank?
+      raise Errors::TooManyAttemptsError if max_attempts_exceeded?
 
-      ActiveSupport::SecurityUtils.secure_compare(
-        token_digest,
-        Passwordless.digest(token.to_s)
-      )
+      if token.blank? || token_digest.blank?
+        record_failed_attempt!
+        return false
+      end
+
+      if ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token.to_s))
+        true
+      else
+        record_failed_attempt!
+        false
+      end
+    end
+
+    def max_attempts_exceeded?
+      max = Passwordless.config.max_token_attempts
+      max && failed_attempts >= max
+    end
+
+    def record_failed_attempt!
+      self.class.where(id: id).update_all("failed_attempts = failed_attempts + 1")
+      reload
     end
 
     def expired?

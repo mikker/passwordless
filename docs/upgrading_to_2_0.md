@@ -45,3 +45,23 @@ In 2.0, `passwordless_for` maps sign-out to `DELETE` only by default.
 ```ruby
 passwordless_for :users, sign_out_via: %i[get delete]
 ```
+
+## Per-session attempt cap, database indexes, and removal of `combat_brute_force_attacks`
+
+In 1.x, `combat_brute_force_attacks` ran `BCrypt::Password.create` synchronously on every confirmation attempt, which blocked Puma threads (creating a CPU DoS vector) without capping the number of guesses against a session.
+
+In 2.0:
+
+- `combat_brute_force_attacks` and the `bcrypt` runtime dependency have been removed.
+- Each `Passwordless::Session` now tracks `failed_attempts` and locks out after `config.max_token_attempts` failed guesses (default: `5`; set to `nil` to disable).
+- Indexes on `token_digest` and `expires_at` have been added, along with `Passwordless::Session.expired` and `Passwordless::Session.prune` for cleaning up old rows.
+- For IP/email throttling on `POST /sign_in`, use Rails 8's built-in `rate_limit` in a custom `SessionsController` (or `Rack::Attack`).
+
+**Migration required:**
+
+```sh
+$ bin/rails passwordless_engine:install:migrations
+$ bin/rails db:migrate
+```
+
+Remove `config.combat_brute_force_attacks` from `config/initializers/passwordless.rb` if you had set it.
