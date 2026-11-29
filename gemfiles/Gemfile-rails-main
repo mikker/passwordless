@@ -9,9 +9,9 @@ gem "yard"
 
 group :test do
   gem "capybara", require: false
-  gem "codecov", require: false
   gem "minitest"
   gem "rails-controller-testing"
+  gem "simplecov", require: false
   gem "ostruct"
   gem "benchmark"
 end

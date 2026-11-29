@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 (Unreleased)
+
+### Breaking changes
+
+- Require Ruby >= 3.2 and Rails >= 7.2 (see [Upgrading to Passwordless 2.0](docs/upgrading_to_2_0.md))
+
+### Changed
+
+- Modernize CI matrix for Ruby 3.2–4.0 and Rails 7.2–8.1 + main, pin GitHub Actions by commit SHA, and remove deprecated `codecov` gem
+
 ## 1.9.0
 
 ### Security
