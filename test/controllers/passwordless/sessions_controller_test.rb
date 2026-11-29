@@ -352,11 +352,44 @@ module Passwordless
       assert_no_match "Token is invalid", flash.alert
     end
 
+    test("GET /:passwordless_for/sign_in/:id/:token renders confirmation form without claiming token") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      get "/users/sign_in/#{passwordless_session.identifier}/hi"
+
+      assert_equal 200, status
+      assert_template "passwordless/sessions/confirm"
+      assert_nil pwless_session(User)
+      assert_not passwordless_session.reload.claimed?
+    end
+
+    test("GET /:passwordless_for/sign_in/:id/:token preserves destination_path in confirmation form") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      get "/users/sign_in/#{passwordless_session.identifier}/hi", params: {destination_path: "/secret"}
+
+      assert_equal 200, status
+      assert_includes response.body, 'name="destination_path"'
+      assert_includes response.body, 'value="/secret"'
+    end
+
+    test("GET /:passwordless_for/sign_in/:id/:token signs in immediately when confirm_on_get is true") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      with_config(confirm_on_get: true) do
+        get "/users/sign_in/#{passwordless_session.identifier}/hi"
+      end
+
+      assert_equal 303, status
+      assert_equal passwordless_session.id, pwless_session(User)
+      assert passwordless_session.reload.claimed?
+    end
+
     test("DELETE /:passwordless_for/sign_out") do
       user = User.create(email: "a@a")
       passwordless_session = create_pwless_session(authenticatable: user, token: "hi")
 
-      get "/users/sign_in/#{passwordless_session.identifier}/#{passwordless_session.token}"
+      patch "/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: passwordless_session.token}}
       assert_not_nil pwless_session(User)
 
       get "/users/sign_out"
