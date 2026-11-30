@@ -61,5 +61,18 @@ class AuthenticationFlowTest < ActionDispatch::SystemTestCase
 
     assert_equal "/secret", current_path
     assert_content "Current user: #{alice.email}"
+
+    click_button "Sign out"
+
+    assert_content "Signed out successfully"
+    assert_no_content "Current user: #{alice.email}"
+  end
+
+  test("registering signs the new user in") do
+    visit "/registrations/new"
+    fill_in "user[email]", with: "new@example.com"
+    click_button "Create User"
+
+    assert_content "Current user: new@example.com"
   end
 end
