@@ -9,22 +9,12 @@ module Passwordless
       assert_equal a, b
     end
 
-    test("has config") do
-      assert Passwordless.config.is_a?(Passwordless::Configuration)
-    end
-
-    test("can configure") do
+    test("configure and reset_config!") do
       Passwordless.configure do |config|
         config.default_from_address = "hello"
       end
 
       assert_equal "hello", Passwordless.config.default_from_address
-    end
-
-    test("can reset configuration") do
-      Passwordless.configure do |config|
-        config.default_from_address = "hello"
-      end
 
       Passwordless.reset_config!
 

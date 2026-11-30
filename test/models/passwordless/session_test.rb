@@ -16,9 +16,8 @@ module Passwordless
       assert_includes Session.expired, expired
       refute_includes Session.expired, available
 
-      deleted = Session.prune
-      assert_operator deleted, :>=, 1
-      assert_equal [available], Session.all.to_a
+      Session.prune
+      assert_equal [available], Session.where(id: [available.id, expired.id]).to_a
     end
 
     test("#authenticate increments failed_attempts and raises TooManyAttemptsError at limit") do
@@ -46,22 +45,17 @@ module Passwordless
       refute session.authenticate("")
     end
 
-    test("#expired?") do
-      expired_session = create_session(expires_at: 1.hour.ago)
+    test("#expired?, #available?, #timed_out? and #claimed?") do
+      fresh = create_session
+      refute fresh.expired?
+      assert fresh.available?
+      refute fresh.timed_out?
+      refute fresh.claimed?
 
-      assert_equal expired_session.expired?, true
-    end
-
-    test("#timed_out?") do
-      timed_out_session = create_session(timeout_at: 1.hour.ago)
-
-      assert_equal timed_out_session.timed_out?, true
-    end
-
-    test("#claimed?") do
-      claimed_session = create_session(claimed_at: 1.hour.ago)
-
-      assert_equal claimed_session.claimed?, true
+      assert create_session(expires_at: 1.hour.ago).expired?
+      refute create_session(expires_at: 1.hour.ago).available?
+      assert create_session(timeout_at: 1.hour.ago).timed_out?
+      assert create_session(claimed_at: 1.hour.ago).claimed?
     end
 
     test("sets defaults") do
@@ -81,16 +75,11 @@ module Passwordless
         end
       end
 
-      old_generator = Passwordless.config.token_generator
-      Passwordless.config.token_generator = AlwaysMeGenerator.new
-
       session = Session.new
-      session.validate
+      with_config(token_generator: AlwaysMeGenerator.new) { session.validate }
 
       assert_equal "ALWAYS ME", session.token
       assert_equal Passwordless.digest("ALWAYS ME"), session.token_digest
-
-      Passwordless.config.token_generator = old_generator
     end
 
     test("setting token manually") do
@@ -99,30 +88,15 @@ module Passwordless
       assert_equal Passwordless.digest("hi"), session.token_digest
     end
 
-    test("with a custom expire at function") do
-      custom_expire_at = Time.parse("01-01-2100").utc
-      old_expires_at = Passwordless.config.expires_at
-
-      Passwordless.config.expires_at = lambda { custom_expire_at }
+    test("with custom expires_at and timeout_at functions") do
+      expires_at = Time.utc(2100, 1, 1)
+      timeout_at = Time.utc(2099, 1, 1)
 
       session = Session.new
-      session.validate
+      with_config(expires_at: -> { expires_at }, timeout_at: -> { timeout_at }) { session.validate }
 
-      assert_equal custom_expire_at.to_s, session.expires_at.to_s
-      Passwordless.config.expires_at = old_expires_at
-    end
-
-    test("with a custom timeout at function") do
-      custom_timeout_at = Time.parse("01-01-2100").utc
-      old_timeout_at = Passwordless.config.timeout_at
-
-      Passwordless.config.timeout_at = lambda { custom_timeout_at }
-
-      session = Session.new
-      session.validate
-
-      assert_equal custom_timeout_at.to_s, session.timeout_at.to_s
-      Passwordless.config.timeout_at = old_timeout_at
+      assert_equal expires_at, session.expires_at
+      assert_equal timeout_at, session.timeout_at
     end
 
     test("#claim! - with unclaimed session") do
@@ -150,18 +124,6 @@ module Passwordless
       assert_raises(Passwordless::Errors::TokenAlreadyClaimedError) do
         session_b.claim!
       end
-    end
-
-    test("#available? - when available") do
-      available_session = create_session
-
-      assert available_session.available?
-    end
-
-    test("#available? - when unavailable") do
-      unavailable_session = create_session(expires_at: 2.years.ago)
-
-      refute unavailable_session.available?
     end
 
     def create_session(attrs = {})

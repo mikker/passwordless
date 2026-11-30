@@ -5,98 +5,20 @@ require "test_helper"
 module Passwordless
   class RouterHelpersTest < ActionDispatch::IntegrationTest
     test("map sign in for user") do
-      defaults = {
-        authenticatable: "user",
-        resource: "users"
-      }
-
-      # GET /:passwordless_for/sign_in
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "new"}.merge(defaults),
-        {method: :get, path: "/users/sign_in"},
-        defaults
-      )
-
-      # POST /:passwordless_for/sign_in
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "create"}.merge(defaults),
-        {method: :post, path: "/users/sign_in", params: {passwordless: {email: "a@a"}}},
-        defaults
-      )
-
-      # GET /:passwordless_for/sign_in/:id/:token
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "confirm", id: "123", token: "abc"}.merge(defaults),
-        {method: :get, path: "/users/sign_in/123/abc"},
-        defaults
-      )
-
-      # PATCH /:passwordless_for/sign_in/:id
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "update", id: "123"}.merge(defaults),
-        {method: :patch, path: "/users/sign_in/123"},
-        defaults
-      )
-
-      # DELETE /:passwordless_for/sign_out
-      assert_recognizes(
-        {controller: "passwordless/sessions", action: "destroy"}.merge(defaults),
-        {method: :delete, path: "/users/sign_out"},
-        defaults
-      )
-
+      assert_passwordless_routes("users", "passwordless/sessions")
       assert_equal "/users/sign_in", url_helpers.users_sign_in_path
     end
 
-    test("map sign in for admin") do
-      defaults = {
-        authenticatable: "admin",
-        resource: "admins"
-      }
-
-      # GET /:passwordless_for/sign_in
-      assert_recognizes(
-        {controller: "admin/sessions", action: "new"}.merge(defaults),
-        {method: :get, path: "/admins/sign_in"},
-        defaults
-      )
-
-      # POST /:passwordless_for/sign_in
-      assert_recognizes(
-        {controller: "admin/sessions", action: "create"}.merge(defaults),
-        {method: :post, path: "/admins/sign_in", params: {passwordless: {email: "a@a"}}},
-        defaults
-      )
-
-      # GET /:passwordless_for/sign_in/:id/:token
-      assert_recognizes(
-        {controller: "admin/sessions", action: "confirm", id: "123", token: "abc"}.merge(defaults),
-        {method: :get, path: "/admins/sign_in/123/abc"},
-        defaults
-      )
-
-      # PATCH /:passwordless_for/sign_in/:id
-      assert_recognizes(
-        {controller: "admin/sessions", action: "update", id: "123"}.merge(defaults),
-        {method: :patch, path: "/admins/sign_in/123"},
-        defaults
-      )
-
-      # DELETE /:passwordless_for/sign_out
-      assert_recognizes(
-        {controller: "admin/sessions", action: "destroy"}.merge(defaults),
-        {method: :delete, path: "/admins/sign_out"},
-        defaults
-      )
+    test("map sign in for admin with a custom controller") do
+      assert_passwordless_routes("admins", "admin/sessions")
+      assert_equal "/admins/sign_in", url_helpers.admins_sign_in_path
 
       assert_raises(ActionController::RoutingError) do
         Rails.application.routes.recognize_path("/admins/sign_out", method: :get)
       end
-
-      assert_equal "/admins/sign_in", url_helpers.admins_sign_in_path
     end
 
-    test(":as option") do
+    test(":as and :at options") do
       defaults = {authenticatable: "dev", resource: "devs"}
       assert_recognizes(
         {controller: "passwordless/sessions", action: "new"}.merge(defaults),
@@ -108,6 +30,25 @@ module Passwordless
     end
 
     private
+
+    def assert_passwordless_routes(resource, controller)
+      defaults = {authenticatable: resource.singularize, resource: resource}
+
+      {
+        [:get, "sign_in"] => {action: "new"},
+        [:post, "sign_in"] => {action: "create"},
+        [:get, "sign_in/123"] => {action: "show", id: "123"},
+        [:get, "sign_in/123/abc"] => {action: "confirm", id: "123", token: "abc"},
+        [:patch, "sign_in/123"] => {action: "update", id: "123"},
+        [:delete, "sign_out"] => {action: "destroy"}
+      }.each do |(method, path), expected|
+        assert_recognizes(
+          {controller: controller, **expected, **defaults},
+          {method: method, path: "/#{resource}/#{path}"},
+          defaults
+        )
+      end
+    end
 
     def url_helpers
       Rails.application.routes.url_helpers
