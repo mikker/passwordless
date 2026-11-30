@@ -45,23 +45,15 @@ module Passwordless
 
     def token=(plaintext)
       self.token_digest = Passwordless.digest(plaintext)
-      @token = (plaintext)
+      @token = plaintext
     end
 
     def authenticate(token)
       raise Errors::TooManyAttemptsError if max_attempts_exceeded?
+      return true if token.present? && ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token))
 
-      if token.blank? || token_digest.blank?
-        record_failed_attempt!
-        return false
-      end
-
-      if ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token.to_s))
-        true
-      else
-        record_failed_attempt!
-        false
-      end
+      record_failed_attempt!
+      false
     end
 
     def max_attempts_exceeded?
@@ -103,22 +95,17 @@ module Passwordless
 
     private
 
-    def token_digest_available?(token_digest)
-      Session.available.where(token_digest: token_digest).none?
-    end
-
     def set_defaults
       self.identifier = SecureRandom.uuid
       self.expires_at ||= Passwordless.config.expires_at.call
       self.timeout_at ||= Passwordless.config.timeout_at.call
 
-      return if self.token_digest
+      return if token_digest
 
-      self.token, self.token_digest = loop {
+      self.token = loop do
         token = Passwordless.config.token_generator.call(self)
-        digest = Passwordless.digest(token)
-        break [token, digest] if token_digest_available?(digest)
-      }
+        break token unless Session.available.exists?(token_digest: Passwordless.digest(token))
+      end
     end
   end
 end
