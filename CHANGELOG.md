@@ -5,12 +5,14 @@
 ### Breaking changes
 
 - Require Ruby >= 3.2 and Rails >= 7.2 (see [Upgrading to Passwordless 2.0](docs/upgrading_to_2_0.md))
-- Magic-link `GET /:resource/sign_in/:id/:token` now renders a confirmation form (`sessions/confirm.html.erb`) that submits `PATCH` instead of claiming tokens on `GET`, preventing email link scanners from burning tokens (opt back into 1.x behavior via `config.confirm_on_get = true`)
-- Sign-out route (`/:resource/sign_out`) now only accepts `DELETE` by default to prevent cross-site logout CSRF (opt back in with `passwordless_for :users, sign_out_via: %i[get delete]`)
+- Magic-link `GET /:resource/sign_in/:id/:token` now renders a confirmation form (`sessions/confirm.html.erb`) that submits `PATCH` instead of claiming tokens on `GET`, preventing email link scanners from burning tokens
+- Sign-out route (`/:resource/sign_out`) now only accepts `DELETE` to prevent cross-site logout CSRF
+- Remove `config.restrict_token_reuse`; tokens are always single-use
+- Default `config.after_session_save` now uses `deliver_later` instead of `deliver_now`
 - Replace `config.combat_brute_force_attacks` (and `bcrypt` dependency) with per-session `failed_attempts` lockout (`config.max_token_attempts`, default `5`) — requires running new migration
 - `ControllerHelpers#sign_in` no longer copies arbitrary pre-login session keys across `reset_session`; only Passwordless's redirect key, `flash`, and keys listed in `config.preserve_session_keys` are preserved
 - `config.paranoid = true` no longer persists orphaned `Passwordless::Session` rows for unknown users
-- Remove the unused `Passwordless::ApplicationController` (and its `#passwordless_controller?`); `Passwordless::SessionsController` inherits from `config.parent_controller`
+- Remove the unused `Passwordless::ApplicationController` (and its `#passwordless_controller?`) and fold `Passwordless::TokenDigest` into `Passwordless.digest`
 
 ### Added
 

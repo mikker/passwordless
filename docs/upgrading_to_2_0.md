@@ -18,19 +18,13 @@ In 1.x, visiting a magic link (`GET /:resource/sign_in/:id/:token`) immediately 
 In 2.0, `GET /:resource/sign_in/:id/:token` renders a confirmation page (`app/views/passwordless/sessions/confirm.html.erb`) with a button that submits `PATCH /:resource/sign_in/:id` to complete sign-in.
 
 - **Customizing the view:** Run `bin/rails generate passwordless:views` (or add `app/views/passwordless/sessions/confirm.html.erb`) to style the confirmation button.
-- **Restoring 1.x behavior:** If you prefer immediate sign-in on `GET` despite the email-scanner trade-off, set:
-
-```ruby
-Passwordless.configure do |config|
-  config.confirm_on_get = true
-end
-```
+- If you truly need immediate `GET` sign-in despite the email-scanner and login-CSRF risks, subclass `Passwordless::SessionsController` and override `#confirm`.
 
 ## Sign-out requires `DELETE` (no longer `GET`)
 
 In 1.x, `/:resource/sign_out` matched both `GET` and `DELETE`. Allowing `GET` sign-out exposes users to trivial cross-site logout CSRF (for example, `<img src="https://yourapp.com/users/sign_out">`) and accidental logouts from browser prefetching.
 
-In 2.0, `passwordless_for` maps sign-out to `DELETE` only by default.
+In 2.0, `passwordless_for` maps sign-out to `DELETE` only.
 
 - **Update your links:** Use `button_to` (recommended) or Turbo's `link_to`:
 
@@ -40,10 +34,23 @@ In 2.0, `passwordless_for` maps sign-out to `DELETE` only by default.
 <%= link_to "Sign out", users_sign_out_path, data: { turbo_method: :delete } %>
 ```
 
-- **Restoring 1.x behavior:** Pass `sign_out_via: %i[get delete]` to `passwordless_for`:
+## Single-use tokens are always enforced (`restrict_token_reuse` removed)
+
+`config.restrict_token_reuse` has been removed; magic links and tokens are always single-use. Remove `config.restrict_token_reuse` from `config/initializers/passwordless.rb` if set.
+
+## Async email delivery by default (`deliver_later`)
+
+The default `config.after_session_save` now calls `Passwordless::Mailer.sign_in(session, session.token).deliver_later` instead of `deliver_now`. This avoids blocking web requests on SMTP and eliminates the synchronous delivery timing oracle in `paranoid` mode.
+
+- **Tests:** Wrap assertions that expect emails to be delivered with `assert_emails` / `perform_enqueued_jobs`.
+- **Synchronous delivery:** If you prefer `deliver_now`, override `config.after_session_save` in `config/initializers/passwordless.rb`:
 
 ```ruby
-passwordless_for :users, sign_out_via: %i[get delete]
+Passwordless.configure do |config|
+  config.after_session_save = lambda do |session, _request|
+    Passwordless::Mailer.sign_in(session, session.token).deliver_now
+  end
+end
 ```
 
 ## Per-session attempt cap, database indexes, and removal of `combat_brute_force_attacks`
@@ -84,9 +91,7 @@ end
 
 In 1.x, when `config.paranoid = true` and an unknown email address was submitted, Passwordless still persisted a `Passwordless::Session` row with `authenticatable_id = NULL`. Spamming sign-in requests with unknown emails could bloat the `passwordless_sessions` table.
 
-In 2.0, `paranoid` mode redirects to a synthetic UUID confirmation page without writing to the database. Submitting any token on that page returns `403 Forbidden` with the standard "Token is invalid" message, matching the behavior of a real session.
-
-- **Delivery timing:** For maximum protection against timing-based user enumeration in `paranoid` mode, configure `after_session_save` to use `deliver_later` (ActiveJob) instead of `deliver_now`.
+In 2.0, `paranoid` mode redirects to a synthetic UUID confirmation page without writing to the database. Submitting any token on that page returns `403 Forbidden` with the standard "Token is invalid" message and locks out after `max_token_attempts`, matching the behavior of a real session.
 
 ## Default HTML sign-in email (multipart HTML + plain text)
 

@@ -15,7 +15,8 @@ module Passwordless
 
     def set_defaults!
       self.class.schema.each do |name, default|
-        instance_variable_set("@#{name}", default)
+        value = default.is_a?(Array) || default.is_a?(Hash) ? default.dup : default
+        instance_variable_set("@#{name}", value)
       end
     end
 
@@ -30,8 +31,6 @@ module Passwordless
     option :default_from_address, default: "CHANGE_ME@example.com"
     option :parent_controller, default: "ApplicationController"
     option :parent_mailer, default: "ActionMailer::Base"
-    option :restrict_token_reuse, default: true
-    option :confirm_on_get, default: false
     option :token_generator, default: ShortTokenGenerator.new
     option :max_token_attempts, default: 5
 
@@ -47,7 +46,7 @@ module Passwordless
     option(
       :after_session_save,
       default: lambda do |session, _request|
-        Mailer.sign_in(session, session.token).deliver_now
+        Mailer.sign_in(session, session.token).deliver_later
       end
     )
 

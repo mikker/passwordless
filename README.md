@@ -233,8 +233,6 @@ Passwordless.configure do |config|
   config.default_from_address = "CHANGE_ME@example.com"
   config.parent_controller = "ApplicationController"
   config.parent_mailer = "ActionMailer::Base"
-  config.restrict_token_reuse = true # Can a token/link be used multiple times?
-  config.confirm_on_get = false # Sign in immediately on GET magic links? (false protects against email link scanners)
   config.token_generator = Passwordless::ShortTokenGenerator.new # Used to generate magic link tokens.
   config.max_token_attempts = 5 # Lock out a session after this many failed token guesses (nil to disable).
 
@@ -264,7 +262,7 @@ In `config/initializers/passwordless.rb`:
 Passwordless.configure do |config|
   config.after_session_save = lambda do |session, request|
     # Default behavior is
-    # Passwordless::Mailer.sign_in(session, session.token).deliver_now
+    # Passwordless::Mailer.sign_in(session, session.token).deliver_later
 
     # You can change behavior to do something with session model. For example,
     # SmsApi.send_sms(session.authenticatable.phone_number, session.token)

@@ -21,7 +21,7 @@ module Passwordless
     # @param controller [String] Optional - provide a custom controller for
     #  sessions to use (using the above example the controller called would be MyCustomController
     #  (Default: 'passwordless/sessions')
-    def passwordless_for(resource, at: "/#{resource}", as: resource, controller: "passwordless/sessions", sign_out_via: :delete)
+    def passwordless_for(resource, at: "/#{resource}", as: resource, controller: "passwordless/sessions")
       as = "#{as}_" unless !as || as.to_s.end_with?("_")
 
       pwless_resource = Passwordless.add_resource(resource, controller: controller)
@@ -32,7 +32,7 @@ module Passwordless
         get("#{at}/sign_in/:id", to: "#{controller}#show", as: :"verify_#{as}sign_in")
         get("#{at}/sign_in/:id/:token", to: "#{controller}#confirm", as: :"confirm_#{as}sign_in")
         patch("#{at}/sign_in/:id", to: "#{controller}#update")
-        match("#{at}/sign_out", to: "#{controller}#destroy", via: Array(sign_out_via), as: :"#{as}sign_out")
+        delete("#{at}/sign_out", to: "#{controller}#destroy", as: :"#{as}sign_out")
       end
     end
   end
