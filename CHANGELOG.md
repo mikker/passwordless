@@ -10,6 +10,7 @@
 - Replace `config.combat_brute_force_attacks` (and `bcrypt` dependency) with per-session `failed_attempts` lockout (`config.max_token_attempts`, default `5`) — requires running new migration
 - `ControllerHelpers#sign_in` no longer copies arbitrary pre-login session keys across `reset_session`; only Passwordless's redirect key, `flash`, and keys listed in `config.preserve_session_keys` are preserved
 - `config.paranoid = true` no longer persists orphaned `Passwordless::Session` rows for unknown users
+- Remove the unused `Passwordless::ApplicationController` (and its `#passwordless_controller?`); `Passwordless::SessionsController` inherits from `config.parent_controller`
 
 ### Added
 
