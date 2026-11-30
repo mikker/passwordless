@@ -114,8 +114,21 @@ module Passwordless
     end
 
     def passwordless_query_redirect_path
-      query_redirect_uri = URI(params[:destination_path])
-      query_redirect_uri.to_s if query_redirect_uri.host.nil? || query_redirect_uri.host == URI(request.url).host
+      destination = params[:destination_path]
+      return if destination.blank?
+
+      query_redirect_uri = URI.parse(destination)
+      request_uri = URI.parse(request.url)
+
+      if query_redirect_uri.scheme.nil? && query_redirect_uri.host.nil?
+        return unless destination.start_with?("/") && !destination.start_with?("//")
+
+        query_redirect_uri.to_s
+      elsif %w[http https].include?(query_redirect_uri.scheme) &&
+          query_redirect_uri.host == request_uri.host &&
+          query_redirect_uri.port == request_uri.port
+        query_redirect_uri.to_s
+      end
     rescue URI::InvalidURIError, ArgumentError
       nil
     end
@@ -144,7 +157,7 @@ module Passwordless
       return unless Passwordless.config.combat_brute_force_attacks
 
       # Make it "slow" on purpose to make brute-force attacks more of a hassle
-      BCrypt::Password.create(token)
+      BCrypt::Password.create(token.to_s)
     end
 
     def authenticate_and_sign_in(session, token)
@@ -199,17 +212,18 @@ module Passwordless
       if authenticatable_class.respond_to?(:fetch_resource_for_passwordless)
         authenticatable_class.fetch_resource_for_passwordless(normalized_email_param)
       else
-        authenticatable_class.where("lower(#{email_field}) = ?", normalized_email_param).first
+        column = authenticatable_class.connection.quote_column_name(email_field)
+        authenticatable_class.where("lower(#{column}) = ?", normalized_email_param).first
       end
     end
 
     def normalized_email_param
-      passwordless_session_params[email_field].downcase.strip
+      passwordless_session_params[email_field].to_s.downcase.strip
     end
 
     def handle_resource_not_found
       if Passwordless.config.paranoid
-        @resource = authenticatable_class.new(email: normalized_email_param)
+        @resource = authenticatable_class.new(email_field => normalized_email_param)
         @skip_after_session_save_callback = true
       else
         raise(
@@ -231,16 +245,15 @@ module Passwordless
 
     def email_field
       authenticatable_class.passwordless_email_field
-    rescue NoMethodError => e
+    rescue NoMethodError
       raise(
-        MissingEmailFieldError,
-        <<~MSG
+        Errors::MissingEmailFieldError,
+        <<~MSG,
           undefined method `passwordless_email_field' for #{authenticatable_type}
 
-                  Remember to add something like `passwordless_with :email` to you model
+          Remember to add something like `passwordless_with :email` to your model
         MSG
-          .strip_heredoc,
-        caller[1..-1]
+        caller[1..]
       )
     end
 

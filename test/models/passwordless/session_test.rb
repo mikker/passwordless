@@ -14,6 +14,8 @@ module Passwordless
 
       assert session.authenticate("hi")
       refute session.authenticate("no")
+      refute session.authenticate(nil)
+      refute session.authenticate("")
     end
 
     test("#expired?") do
@@ -107,6 +109,18 @@ module Passwordless
 
       assert_raises(Passwordless::Errors::TokenAlreadyClaimedError) do
         claimed_session.claim!
+      end
+    end
+
+    test("#claim! - raises when already claimed in database by another reference") do
+      session_a = create_session
+      session_b = Session.find(session_a.id)
+
+      session_a.claim!
+      refute_nil session_a.claimed_at
+
+      assert_raises(Passwordless::Errors::TokenAlreadyClaimedError) do
+        session_b.claim!
       end
     end
 

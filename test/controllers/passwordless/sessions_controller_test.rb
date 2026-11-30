@@ -107,6 +107,14 @@ module Passwordless
       assert_equal "/users/sign_in/#{Session.last!.identifier}", path
     end
 
+    test("POST /:passwordless_for/sign_in -> ERROR / missing email param returns 404 instead of 500") do
+      post("/users/sign_in", params: {passwordless: {token: "only-token"}})
+
+      assert_equal 404, status
+      assert_equal 0, ActionMailer::Base.deliveries.size
+      assert_template "passwordless/sessions/new"
+    end
+
     test("POST /:passwordless_for/sign_in -> ERROR / not found and paranoid disabled does not persist alert") do
       post("/users/sign_in", params: {passwordless: {email: "A@a"}})
 
@@ -175,6 +183,67 @@ module Passwordless
       assert_equal "/users/#{passwordless_session.authenticatable.id}", path
     end
 
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / allows safe relative destination_path") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {token: "hi"}, destination_path: "/secret?tab=1"}
+      )
+
+      assert_equal 303, status
+      assert_redirected_to "/secret?tab=1"
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / allows same-origin destination_path") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {token: "hi"}, destination_path: "http://www.example.com/secret"}
+      )
+
+      assert_equal 303, status
+      assert_redirected_to "http://www.example.com/secret"
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / rejects unsafe destination_path schemes and hosts") do
+      %w[
+        javascript:alert(1)
+        data:text/html,hi
+        https:evil.com
+        //evil.com/phish
+        ///evil.com
+        https://evil.com/phish
+        http://www.example.com:8080/other-port
+        relative-no-slash
+      ].each do |unsafe_destination|
+        passwordless_session = create_pwless_session(token: "hi")
+
+        patch(
+          "/users/sign_in/#{passwordless_session.identifier}",
+          params: {passwordless: {token: "hi"}, destination_path: unsafe_destination}
+        )
+
+        assert_equal 303, status, "expected redirect for #{unsafe_destination}"
+        assert_redirected_to "/", "expected fallback to / for #{unsafe_destination.inspect}"
+      end
+    end
+
+    test("PATCH /:passwordless_for/sign_in/:id -> ERROR / missing token param returns 403") do
+      passwordless_session = create_pwless_session(token: "hi")
+
+      with_config(combat_brute_force_attacks: true) do
+        patch(
+          "/users/sign_in/#{passwordless_session.identifier}",
+          params: {passwordless: {email: "a@a"}}
+        )
+      end
+
+      assert_equal 403, status
+      assert_nil pwless_session(User)
+    end
+
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR") do
       passwordless_session = create_pwless_session(token: "hi")
 
@@ -225,6 +294,7 @@ module Passwordless
       assert_match "Your session has expired", flash.alert
 
       assert_nil pwless_session(User)
+      assert_not passwordless_session.reload.claimed?
     end
 
     test("PATCH /:passwordless_for/sign_in/:id -> after_session_confirm with request object") do

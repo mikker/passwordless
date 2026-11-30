@@ -38,7 +38,12 @@ module Passwordless
     end
 
     def authenticate(token)
-      token_digest == Passwordless.digest(token)
+      return false if token.blank? || token_digest.blank?
+
+      ActiveSupport::SecurityUtils.secure_compare(
+        token_digest,
+        Passwordless.digest(token.to_s)
+      )
     end
 
     def expired?
@@ -50,8 +55,10 @@ module Passwordless
     end
 
     def claim!
-      raise Errors::TokenAlreadyClaimedError if claimed?
-      touch(:claimed_at)
+      rows_updated = self.class.where(id: id, claimed_at: nil).update_all(claimed_at: Time.current)
+      raise Errors::TokenAlreadyClaimedError if rows_updated == 0
+
+      reload
     end
 
     def claimed?
