@@ -8,7 +8,7 @@
 
   <body>
     <% if current_user %>
-      <p><%= link_to "Sign out", users_sign_out_path %></p>
+      <%= button_to "Sign out", users_sign_out_path, method: :delete %>
     <% else %>
       <p><%= link_to "Sign in", users_sign_in_path %></p>
     <% end %>
