@@ -71,16 +71,7 @@ include(WithConfig)
 module FixturePaths
   def self.included(base)
     base.class_eval do
-      fixture_path_ = File.expand_path("./fixtures", __dir__)
-
-      if respond_to?(:fixture_paths=)
-        self.fixture_paths = [fixture_path_]
-      elsif respond_to?(:fixture_path=)
-        self.fixture_path = fixture_path_
-      else
-        self.file_fixture_path = "#{fixture_path_}/files"
-      end
-
+      self.fixture_paths = [File.expand_path("./fixtures", __dir__)]
       fixtures(:all)
     end
   end

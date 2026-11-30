@@ -67,8 +67,7 @@ module Passwordless
 
       controller.passwordless_sign_in(alice)
 
-      assert 1, Session.count
-      assert alice, Session.last!.authenticatable
+      assert_equal alice, Session.last!.authenticatable
       assert_equal :patch, controller.actions.first.first
       assert_match(
         %r{/users/sign_in/[a-z0-9-]{36}}i,
@@ -89,8 +88,7 @@ module Passwordless
 
       controller.passwordless_sign_in(alice)
 
-      assert 1, Session.count
-      assert alice, Session.last!.authenticatable
+      assert_equal alice, Session.last!.authenticatable
       assert_equal Session.last!.id, controller.request.session[H.session_key(User)]
 
       controller.passwordless_sign_out(User)
@@ -103,8 +101,7 @@ module Passwordless
 
       controller.passwordless_sign_in(alice)
 
-      assert 1, Session.count
-      assert alice, Session.last!.authenticatable
+      assert_equal alice, Session.last!.authenticatable
       assert_match(
         %r{^http://.*/users/sign_in/[a-z0-9-]{36}/[a-z0-9]+}i,
         controller.actions[-2].last.first
