@@ -14,6 +14,10 @@ module Passwordless
 
   LOCK = Mutex.new
 
+  def self.deprecator
+    @deprecator ||= ActiveSupport::Deprecation.new("2.0", "Passwordless")
+  end
+
   def self.context
     return @context if @context
 
@@ -30,6 +34,6 @@ module Passwordless
   end
 
   def self.digest(token)
-    TokenDigest.new(token).digest
+    TokenDigest.new(token, _internal: true).digest
   end
 end

@@ -34,6 +34,20 @@ module Passwordless
     option :token_generator, default: ShortTokenGenerator.new
     option :combat_brute_force_attacks, default: !Rails.env.test?
 
+    def restrict_token_reuse=(value)
+      Passwordless.deprecator.warn(
+        "`Passwordless.config.restrict_token_reuse` is deprecated and will be removed in Passwordless 2.0 (tokens will always be single-use)."
+      )
+      @restrict_token_reuse = value
+    end
+
+    def combat_brute_force_attacks=(value)
+      Passwordless.deprecator.warn(
+        "`Passwordless.config.combat_brute_force_attacks` is deprecated and will be removed in Passwordless 2.0 (replaced by `max_token_attempts`)."
+      )
+      @combat_brute_force_attacks = value
+    end
+
     option :expires_at, default: lambda { 1.year.from_now }
     option :timeout_at, default: lambda { 10.minutes.from_now }
 
