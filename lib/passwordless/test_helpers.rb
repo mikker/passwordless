@@ -5,7 +5,8 @@ module Passwordless
         extend ControllerHelpers
       end
 
-      def passwordless_sign_out(cls = ::User)
+      def passwordless_sign_out(cls = nil)
+        cls ||= ::User
         @request.session.delete(H.session_key(cls))
       end
 
@@ -16,7 +17,8 @@ module Passwordless
     end
 
     module RequestTestCase
-      def passwordless_sign_out(cls = ::User)
+      def passwordless_sign_out(cls = nil)
+        cls ||= ::User
         resource = cls.model_name.to_s.tableize
 
         dest = Passwordless.context.path_for(resource, action: "destroy")
@@ -40,7 +42,8 @@ module Passwordless
     end
 
     module SystemTestCase
-      def passwordless_sign_out(cls = ::User, only_path: false)
+      def passwordless_sign_out(cls = nil, only_path: false)
+        cls ||= ::User
         resource = cls.model_name.to_s.tableize
         sign_out_url = Passwordless.context.url_for(resource, action: "destroy", only_path: only_path)
 

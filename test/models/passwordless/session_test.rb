@@ -16,8 +16,10 @@ module Passwordless
       assert_includes Session.expired, expired
       refute_includes Session.expired, available
 
-      Session.prune
-      assert_equal [available], Session.where(id: [available.id, expired.id]).to_a
+      expected_count = Session.expired.count
+      assert_equal expected_count, Session.prune
+      assert_empty Session.expired
+      assert_includes Session.all, available
     end
 
     test("#authenticate increments failed_attempts and raises TooManyAttemptsError at limit") do
@@ -43,6 +45,9 @@ module Passwordless
       refute session.authenticate("no")
       refute session.authenticate(nil)
       refute session.authenticate("")
+
+      session.token_digest = nil
+      refute session.authenticate("hi")
     end
 
     test("#expired?, #available?, #timed_out? and #claimed?") do

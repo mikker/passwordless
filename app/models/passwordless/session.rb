@@ -50,7 +50,7 @@ module Passwordless
 
     def authenticate(token)
       raise Errors::TooManyAttemptsError if max_attempts_exceeded?
-      return true if token.present? && ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token))
+      return true if token.present? && token_digest.present? && ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token))
 
       record_failed_attempt!
       false
