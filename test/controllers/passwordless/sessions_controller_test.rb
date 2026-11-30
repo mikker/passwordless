@@ -117,6 +117,23 @@ module Passwordless
       end
     end
 
+    test("POST /:passwordless_for/sign_in -> SUCCESS / paranoid hides a lookup that raises RecordNotFound") do
+      def User.fetch_resource_for_passwordless(email)
+        User.find_by!(email: email)
+      end
+
+      with_config(paranoid: true) do
+        post("/users/sign_in", params: {passwordless: {email: "nobody@example.com"}})
+      end
+
+      assert_equal 302, status
+      assert_match %r{^/users/sign_in/[0-9a-f-]{36}$}, URI(response.location).path
+    ensure
+      class << User
+        remove_method :fetch_resource_for_passwordless
+      end
+    end
+
     test("POST /:passwordless_for/sign_in -> ERROR / missing email param returns 404 instead of 500") do
       post("/users/sign_in", params: {passwordless: {token: "only-token"}})
 
@@ -174,12 +191,11 @@ module Passwordless
     test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / callable success path with no args") do
       passwordless_session = create_pwless_session(token: "hi")
 
-      with_config(success_redirect_path: lambda { "/" }) do
+      with_config(success_redirect_path: lambda { "/secret-alt" }) do
         patch("/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: "hi"}})
       end
 
-      follow_redirect!
-      assert_equal "/", path
+      assert_redirected_to "/secret-alt"
     end
 
     test("PATCH /:passwordless_for/sign_in/:id -> SUCCESS / callable success path with 1 arg") do

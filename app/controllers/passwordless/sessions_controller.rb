@@ -19,35 +19,17 @@ module Passwordless
     #   redirects to sign in page with generic flash message.
     def create
       @resource = find_authenticatable
-
-      if @resource.nil?
-        return handle_resource_not_found
-      end
+      return handle_resource_not_found unless @resource
 
       @session = build_passwordless_session(@resource)
 
       if @session.save
         call_after_session_save
-
-        redirect_to(
-          Passwordless.context.path_for(
-            @session,
-            id: @session.to_param,
-            action: "show",
-            **default_url_options
-          ),
-          flash: {notice: I18n.t("passwordless.sessions.create.email_sent")}
-        )
+        redirect_to_verify(@session.to_param)
       else
         flash.now.alert = I18n.t("passwordless.sessions.create.error")
         render(:new, status: :unprocessable_entity)
       end
-
-    rescue ActiveRecord::RecordNotFound
-      @session = Session.new
-
-      flash.now.alert = I18n.t("passwordless.sessions.create.not_found")
-      render(:new, status: :not_found)
     end
 
     # get "/:resource/sign_in/:id"
@@ -139,51 +121,62 @@ module Passwordless
     end
 
     def passwordless_success_redirect_path(authenticatable)
-      success_redirect_path = Passwordless.config.success_redirect_path
-
-      if success_redirect_path.respond_to?(:call)
-        success_redirect_path = call_or_return(
-          success_redirect_path,
-          *[authenticatable].first(success_redirect_path.arity)
-        )
-      end
-
       if Passwordless.config.redirect_back_after_sign_in
         session_redirect_url = reset_passwordless_redirect_location!(authenticatable_class)
-        return passwordless_query_redirect_path || session_redirect_url || success_redirect_path
+        redirect_back_path = passwordless_query_redirect_path || session_redirect_url
+        return redirect_back_path if redirect_back_path
       end
 
-      success_redirect_path
+      success_redirect_path = Passwordless.config.success_redirect_path
+      return success_redirect_path unless success_redirect_path.respond_to?(:call)
+
+      if success_redirect_path.arity.zero?
+        instance_exec(&success_redirect_path)
+      else
+        instance_exec(authenticatable, &success_redirect_path)
+      end
     end
 
     private
 
     def authenticate_and_sign_in(session, token)
-      if session.persisted? && session.authenticate(token)
-        sign_in(session)
-        call_after_session_confirm(session, request)
-        redirect_to(
-          passwordless_success_redirect_path(session.authenticatable),
-          status: :see_other,
-          **redirect_to_options
-        )
-      elsif session.persisted? && session.max_attempts_exceeded?
-        flash.alert = I18n.t("passwordless.sessions.errors.too_many_attempts")
-        redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
-      else
+      unless session.persisted? && session.authenticate(token)
+        return redirect_to_failure(:too_many_attempts) if session.max_attempts_exceeded?
+
         flash.now.alert = I18n.t("passwordless.sessions.errors.invalid_token")
-        render(status: :forbidden, action: "show")
+        return render(:show, status: :forbidden)
       end
 
+      sign_in(session)
+      call_after_session_confirm(session)
+      redirect_to(
+        passwordless_success_redirect_path(session.authenticatable),
+        status: :see_other,
+        **redirect_to_options
+      )
     rescue Errors::TooManyAttemptsError
-      flash.alert = I18n.t("passwordless.sessions.errors.too_many_attempts")
-      redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
+      redirect_to_failure(:too_many_attempts)
     rescue Errors::TokenAlreadyClaimedError
-      flash.alert = I18n.t("passwordless.sessions.errors.token_claimed")
-      redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
+      redirect_to_failure(:token_claimed)
     rescue Errors::SessionTimedOutError
-      flash.alert = I18n.t("passwordless.sessions.errors.session_expired")
+      redirect_to_failure(:session_expired)
+    end
+
+    def redirect_to_failure(error)
+      flash.alert = I18n.t("passwordless.sessions.errors.#{error}")
       redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
+    end
+
+    def redirect_to_verify(identifier)
+      redirect_to(
+        Passwordless.context.path_for(
+          authenticatable_class.model_name.to_s.tableize,
+          id: identifier,
+          action: "show",
+          **default_url_options
+        ),
+        flash: {notice: I18n.t("passwordless.sessions.create.email_sent")}
+      )
     end
 
     def authenticatable
@@ -198,18 +191,12 @@ module Passwordless
       authenticatable_type.constantize
     end
 
-    def call_or_return(value, *args)
-      if value.respond_to?(:call)
-        instance_exec(*args, &value)
-      else
-        value
-      end
+    def call_or_return(value)
+      value.respond_to?(:call) ? instance_exec(&value) : value
     end
 
-    def call_after_session_confirm(session, request)
-      return unless Passwordless.config.after_session_confirm.respond_to?(:call)
-
-      Passwordless.config.after_session_confirm.call(session, request)
+    def call_after_session_confirm(session)
+      Passwordless.config.after_session_confirm&.call(session, request)
     end
 
     def find_authenticatable
@@ -219,6 +206,8 @@ module Passwordless
         column = authenticatable_class.connection.quote_column_name(email_field)
         authenticatable_class.where("lower(#{column}) = ?", normalized_email_param).first
       end
+    rescue ActiveRecord::RecordNotFound
+      nil
     end
 
     def normalized_email_param
@@ -227,20 +216,11 @@ module Passwordless
 
     def handle_resource_not_found
       if Passwordless.config.paranoid
-        redirect_to(
-          Passwordless.context.path_for(
-            authenticatable_class.model_name.to_s.tableize,
-            id: SecureRandom.uuid,
-            action: "show",
-            **default_url_options
-          ),
-          flash: {notice: I18n.t("passwordless.sessions.create.email_sent")}
-        )
+        redirect_to_verify(SecureRandom.uuid)
       else
-        raise(
-          ActiveRecord::RecordNotFound,
-          "Couldn't find #{authenticatable_type} with email #{normalized_email_param}"
-        )
+        @session = Session.new
+        flash.now.alert = I18n.t("passwordless.sessions.create.not_found")
+        render(:new, status: :not_found)
       end
     end
 
@@ -267,7 +247,7 @@ module Passwordless
     end
 
     def redirect_to_options
-      @redirect_to_options ||= (Passwordless.config.redirect_to_response_options.dup || {})
+      Passwordless.config.redirect_to_response_options || {}
     end
 
     def passwordless_session
@@ -280,14 +260,12 @@ module Passwordless
     def find_passwordless_session_or_paranoid
       return passwordless_session unless Passwordless.config.paranoid
 
-      @passwordless_session ||= Session.find_by(
-        identifier: params[:id],
-        authenticatable_type: authenticatable_type
-      ) || Session.new(identifier: params[:id])
+      Session.find_by(identifier: params[:id], authenticatable_type: authenticatable_type) ||
+        Session.new(identifier: params[:id])
     end
 
     def passwordless_session_params
-      params.require(:passwordless).permit(:token, authenticatable_class.passwordless_email_field)
+      params.require(:passwordless).permit(:token, email_field)
     end
   end
 end
