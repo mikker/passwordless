@@ -27,12 +27,6 @@ module Passwordless
 
   # A class the constraint routes to NOT authenticated records
   class ConstraintNot < Constraint
-    # @param [Class] authenticatable_type Authenticatable class
-    # @option options [Proc] :if A lambda that takes an authenticatable and returns a boolean
-    def initialize(authenticatable_type, **options)
-      super
-    end
-
     def matches?(request)
       !super
     end

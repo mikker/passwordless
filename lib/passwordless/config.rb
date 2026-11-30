@@ -79,5 +79,4 @@ module Passwordless
       @config = Configuration.new
     end
   end
-
 end
