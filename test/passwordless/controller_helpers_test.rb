@@ -72,5 +72,16 @@ module Passwordless
       assert_equal 42, controller.session[:cart_id]
       assert_nil controller.session["attacker_key"]
     end
+
+    test("#authenticate_by_session enforces subclass check for STI models") do
+      super_user_class = Class.new(User)
+
+      alice = users(:alice)
+      pwless_session = Session.create!(authenticatable: alice)
+      session_store = {Helpers.session_key(User) => pwless_session.id}
+
+      assert_equal alice, Helpers.authenticate_by_session(User, session_store)
+      assert_nil Helpers.authenticate_by_session(super_user_class, session_store)
+    end
   end
 end

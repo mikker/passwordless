@@ -38,6 +38,27 @@ module Passwordless
       end
     end
 
+    test("#authenticate enforces max_token_attempts atomically against stale references") do
+      session_a = create_session(token: "hi")
+      session_b = Session.find(session_a.id)
+
+      with_config(max_token_attempts: 1) do
+        refute session_a.authenticate("wrong")
+
+        assert_raises(Passwordless::Errors::TooManyAttemptsError) do
+          session_b.authenticate("hi")
+        end
+      end
+    end
+
+    test("preserves identifier on subsequent updates") do
+      session = create_session
+      original_identifier = session.identifier
+
+      session.update!(expires_at: Time.current)
+      assert_equal original_identifier, session.reload.identifier
+    end
+
     test("#authenticate") do
       session = create_session(token: "hi")
 

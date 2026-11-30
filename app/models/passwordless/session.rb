@@ -49,21 +49,23 @@ module Passwordless
     end
 
     def authenticate(token)
-      raise Errors::TooManyAttemptsError if max_attempts_exceeded?
-      return true if token.present? && token_digest.present? && ActiveSupport::SecurityUtils.secure_compare(token_digest, Passwordless.digest(token))
+      digest = token_digest
 
-      record_failed_attempt!
-      false
+      if (max = Passwordless.config.max_token_attempts)
+        rows = self.class.where(id: id).where("failed_attempts < ?", max).update_all("failed_attempts = failed_attempts + 1")
+        raise Errors::TooManyAttemptsError if rows == 0
+
+        reload
+      end
+
+      return false if token.blank? || digest.blank?
+
+      ActiveSupport::SecurityUtils.secure_compare(digest, Passwordless.digest(token))
     end
 
     def max_attempts_exceeded?
       max = Passwordless.config.max_token_attempts
       max && failed_attempts >= max
-    end
-
-    def record_failed_attempt!
-      self.class.where(id: id).update_all("failed_attempts = failed_attempts + 1")
-      reload
     end
 
     def expired?
@@ -96,7 +98,7 @@ module Passwordless
     private
 
     def set_defaults
-      self.identifier = SecureRandom.uuid
+      self.identifier ||= SecureRandom.uuid
       self.expires_at ||= Passwordless.config.expires_at.call
       self.timeout_at ||= Passwordless.config.timeout_at.call
 

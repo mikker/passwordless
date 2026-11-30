@@ -54,5 +54,20 @@ module Passwordless
         get "/constraint/not-john"
       end
     end
+
+    test("constraint does not retain request session state across calls") do
+      alice = users(:alice)
+      pwless_session = Session.create!(authenticatable: alice)
+
+      constraint = Passwordless::Constraint.new(User)
+      authed_request = Struct.new(:session).new({
+        :"passwordless_session_id--user" => pwless_session.id
+      })
+      guest_request = Struct.new(:session).new({})
+
+      assert constraint.matches?(authed_request)
+      refute constraint.matches?(guest_request)
+      refute constraint.instance_variable_defined?(:@session)
+    end
   end
 end
