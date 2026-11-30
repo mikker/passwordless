@@ -94,6 +94,12 @@ module Passwordless
     #   Signs user out. Redirects to root_path
     # @see ControllerHelpers#sign_out
     def destroy
+      if request.get?
+        Passwordless.deprecator.warn(
+          "Signing out via GET is deprecated and will be removed in Passwordless 2.0. Use DELETE instead (e.g. `button_to ..., method: :delete`)."
+        )
+      end
+
       sign_out(authenticatable_class)
 
       redirect_to(

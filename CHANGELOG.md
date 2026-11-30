@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0
+
+### Deprecated
+
+- Deprecate `config.restrict_token_reuse`, `config.combat_brute_force_attacks`, signing out via `GET`, `Passwordless::ApplicationController`, and `Passwordless::TokenDigest` ahead of Passwordless 2.0
+
 ## 1.9.0
 
 ### Security
