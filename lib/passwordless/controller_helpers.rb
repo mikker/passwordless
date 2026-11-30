@@ -5,8 +5,8 @@ module Passwordless
   module ControllerHelpers
     # Returns the {Passwordless::Session} (if set) from the session.
     # @return [Session, nil]
-    def find_passwordless_session_for(authenticatable_class)
-      Passwordless::Session.find_by(id: session[session_key(authenticatable_class)])
+    def find_passwordless_session_for(authenticatable_class, session_store = session)
+      Passwordless::Session.find_by(id: session_store[session_key(authenticatable_class)])
     end
 
     # Build a new Passwordless::Session from an _authenticatable_ record.
@@ -46,11 +46,15 @@ module Passwordless
     # @return [ActiveRecord::Base|nil] an instance of Model found by id stored
     #   in cookies.encrypted or nil if nothing is found.
     # @see ModelHelpers#passwordless_with
-    def authenticate_by_session(authenticatable_class)
-      pwless_session = find_passwordless_session_for(authenticatable_class)
+    def authenticate_by_session(authenticatable_class, session_store = session)
+      pwless_session = find_passwordless_session_for(authenticatable_class, session_store)
       return unless pwless_session&.available?
 
-      pwless_session.authenticatable
+      authenticatable = pwless_session.authenticatable
+      expected_class = authenticatable_class.is_a?(String) ? authenticatable_class.constantize : authenticatable_class
+      return unless authenticatable.is_a?(expected_class)
+
+      authenticatable
     end
 
     # Signs in session
