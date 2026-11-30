@@ -6,7 +6,6 @@ require "passwordless/context"
 require "passwordless/constraint"
 require "passwordless/errors"
 require "passwordless/engine"
-require "passwordless/token_digest"
 
 # The main Passwordless module
 module Passwordless
@@ -25,11 +24,12 @@ module Passwordless
     end
   end
 
-  def self.add_resource(resource, controller:, **defaults)
+  def self.add_resource(resource, controller:)
     context.resources[resource] = Resource.new(resource, controller: controller)
   end
 
   def self.digest(token)
-    TokenDigest.new(token).digest
+    @digest_key ||= ActiveSupport::KeyGenerator.new(Rails.application.secret_key_base).generate_key("passwordless")
+    OpenSSL::HMAC.hexdigest("SHA256", @digest_key, token.to_s)
   end
 end
