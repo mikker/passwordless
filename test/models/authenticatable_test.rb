@@ -3,8 +3,8 @@
 require "test_helper"
 
 class AuthenticatableTest < ActiveSupport::TestCase
-  test("#passwordless_sessions") do
-    user = users(:john)
-    assert_equal [passwordless_sessions(:john)], user.passwordless_sessions
+  test("passwordless_with") do
+    assert_equal :email, User.passwordless_email_field
+    assert_equal [passwordless_sessions(:john)], users(:john).passwordless_sessions
   end
 end

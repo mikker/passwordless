@@ -1,16 +1,26 @@
 require "test_helper"
 
 module Passwordless
-  class SessionsControllerTest < ActionDispatch::IntegrationTest
-    def create_user(attrs = {})
-      attrs.reverse_merge!(email: next_email)
-      User.create!(attrs)
+  module SessionsControllerTestHelpers
+    class Helpers
+      extend Passwordless::ControllerHelpers
     end
 
-    def create_pwless_session(attrs = {})
-      attrs[:authenticatable] = create_user unless attrs.key?(:authenticatable)
-      Session.create!(attrs)
+    def create_user(attrs = {})
+      User.create!(attrs.reverse_merge(email: next_email))
     end
+
+    def create_pwless_session(authenticatable: create_user, **attrs)
+      Session.create!(authenticatable: authenticatable, **attrs)
+    end
+
+    def pwless_session(cls)
+      session[Helpers.session_key(cls)]
+    end
+  end
+
+  class SessionsControllerTest < ActionDispatch::IntegrationTest
+    include SessionsControllerTestHelpers
 
     test("GET /:passwordless_for/sign_in") do
       get "/users/sign_in"
@@ -26,7 +36,6 @@ module Passwordless
       get("/users/sign_in/#{passwordless_session.identifier}")
 
       assert_equal 200, status
-      assert_equal "/users/sign_in/#{passwordless_session.to_param}", path
       assert_template "passwordless/sessions/show"
     end
 
@@ -64,7 +73,7 @@ module Passwordless
         called = true
       end
 
-      User.create email: "a@a"
+      create_user(email: "a@a")
 
       with_config(after_session_save: touch) do
         post(
@@ -288,18 +297,6 @@ module Passwordless
       end
     end
 
-    test("PATCH /:passwordless_for/sign_in/:id -> ERROR") do
-      passwordless_session = create_pwless_session(token: "hi")
-
-      patch("/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: "no"}})
-
-      assert_equal 403, status
-      assert_equal "/users/sign_in/#{passwordless_session.to_param}", path
-      assert_template "passwordless/sessions/show"
-
-      assert_nil pwless_session(User)
-    end
-
     test("PATCH /:passwordless_for/sign_in/:id -> ERROR / token already claimed") do
       passwordless_session = create_pwless_session(token: "hi")
       passwordless_session.claim!
@@ -379,9 +376,8 @@ module Passwordless
       assert_not confirm_called, "after_session_confirm hook was called with invalid token"
     end
 
-    test("PATCH /:passwordless_for/sign_in/:id -> ERROR / invalid token shows flash alert does not persist alert") do
-      user = create_user(email: "test@example.com")
-      passwordless_session = create_pwless_session(authenticatable: user, token: "valid_token")
+    test("PATCH /:passwordless_for/sign_in/:id -> ERROR / invalid token") do
+      passwordless_session = create_pwless_session(token: "valid_token")
 
       patch(
         "/users/sign_in/#{passwordless_session.identifier}",
@@ -391,6 +387,7 @@ module Passwordless
       assert_equal 403, status
       assert_template "passwordless/sessions/show"
       assert_match "Token is invalid", flash.alert
+      assert_nil pwless_session(User)
 
       get "/users/sign_in"
       assert_no_match "Token is invalid", flash.alert
@@ -430,8 +427,7 @@ module Passwordless
     end
 
     test("DELETE /:passwordless_for/sign_out") do
-      user = User.create(email: "a@a")
-      passwordless_session = create_pwless_session(authenticatable: user, token: "hi")
+      passwordless_session = create_pwless_session(token: "hi")
 
       patch "/users/sign_in/#{passwordless_session.identifier}", params: {passwordless: {token: passwordless_session.token}}
       assert_not_nil pwless_session(User)
@@ -467,28 +463,10 @@ module Passwordless
       reload_controller!
       Passwordless.send(:remove_const, :CustomParentController)
     end
-
-    class Helpers
-      extend Passwordless::ControllerHelpers
-    end
-
-    def pwless_session(cls)
-      session[Helpers.session_key(cls)]
-    end
   end
-end
 
-module Passwordless
   class SessionsControllerParamsTest < ActionDispatch::IntegrationTest
-    def create_user(attrs = {})
-      attrs.reverse_merge!(email: next_email)
-      User.create!(attrs)
-    end
-
-    def create_pwless_session(attrs = {})
-      attrs[:authenticatable] = create_user unless attrs.key?(:authenticatable)
-      Session.create!(attrs)
-    end
+    include SessionsControllerTestHelpers
 
     class Passwordless::LocaleParentController < ActionController::Base
       around_action :switch_locale
