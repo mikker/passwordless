@@ -97,3 +97,9 @@ In 2.0, Passwordless ships a clean, minimal HTML template (`app/views/passwordle
 - **Tests asserting `email.body`:** Because multipart emails store their bodies on `email.text_part.body` and `email.html_part.body` (leaving `email.body` empty), update any tests that match `email.body.to_s` to check `email.text_part.body.to_s` or `email.html_part.body.to_s`.
 - **Customizing the email:** Run `bin/rails generate passwordless:views` to copy both `sign_in.html.erb` and `sign_in.text.erb` into your app.
 - **Plain-text only:** If you prefer plain-text-only emails, override `Passwordless::Mailer` or remove `app/views/passwordless/mailer/sign_in.html.erb` in a custom mailer view path.
+
+## Removed internal classes (`Passwordless::ApplicationController`, `Passwordless::TokenDigest`)
+
+- `Passwordless::ApplicationController` (which was unused by `SessionsController`) has been removed. Custom controllers should inherit from `Passwordless::SessionsController` or your app's `ApplicationController`.
+- `Passwordless::TokenDigest` has been folded into `Passwordless.digest(token)`. The HMAC-SHA256 algorithm and key derivation from `secret_key_base` are unchanged, so existing tokens remain valid.
+- `config.success_redirect_path` (when callable) is now only invoked when falling back to it (not when redirecting to a saved return location or `destination_path`). Use `config.after_session_confirm` for side effects that should always run on sign-in.

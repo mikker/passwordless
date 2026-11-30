@@ -24,7 +24,7 @@ module Passwordless
     end
   end
 
-  def self.add_resource(resource, controller:)
+  def self.add_resource(resource, controller:, **_defaults)
     context.resources[resource] = Resource.new(resource, controller: controller)
   end
 

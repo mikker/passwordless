@@ -25,7 +25,7 @@ module Passwordless
 
       if @session.save
         call_after_session_save
-        redirect_to_verify(@session.to_param)
+        redirect_to_verify(@session)
       else
         flash.now.alert = I18n.t("passwordless.sessions.create.error")
         render(:new, status: :unprocessable_entity)
@@ -148,7 +148,7 @@ module Passwordless
       end
 
       sign_in(session)
-      call_after_session_confirm(session)
+      call_after_session_confirm(session, request)
       redirect_to(
         passwordless_success_redirect_path(session.authenticatable),
         status: :see_other,
@@ -167,11 +167,12 @@ module Passwordless
       redirect_to(passwordless_failure_redirect_path, status: :see_other, **redirect_to_options)
     end
 
-    def redirect_to_verify(identifier)
+    def redirect_to_verify(session_or_resource, id: nil)
+      id ||= session_or_resource.to_param
       redirect_to(
         Passwordless.context.path_for(
-          authenticatable_class.model_name.to_s.tableize,
-          id: identifier,
+          session_or_resource,
+          id: id,
           action: "show",
           **default_url_options
         ),
@@ -195,8 +196,10 @@ module Passwordless
       value.respond_to?(:call) ? instance_exec(&value) : value
     end
 
-    def call_after_session_confirm(session)
-      Passwordless.config.after_session_confirm&.call(session, request)
+    def call_after_session_confirm(session, request)
+      return unless Passwordless.config.after_session_confirm.respond_to?(:call)
+
+      Passwordless.config.after_session_confirm.call(session, request)
     end
 
     def find_authenticatable
@@ -216,7 +219,7 @@ module Passwordless
 
     def handle_resource_not_found
       if Passwordless.config.paranoid
-        redirect_to_verify(SecureRandom.uuid)
+        redirect_to_verify(authenticatable_class.model_name.to_s.tableize, id: SecureRandom.uuid)
       else
         @session = Session.new
         flash.now.alert = I18n.t("passwordless.sessions.create.not_found")

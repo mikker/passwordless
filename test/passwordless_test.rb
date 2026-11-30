@@ -6,7 +6,9 @@ module Passwordless
       a = Passwordless.digest("string")
       b = Passwordless.digest("string")
 
+      assert_equal 64, a.length
       assert_equal a, b
+      refute_equal a, Passwordless.digest("other")
     end
 
     test("configure and reset_config!") do

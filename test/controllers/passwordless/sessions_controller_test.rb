@@ -359,6 +359,20 @@ module Passwordless
       assert confirm_called, "after_session_confirm hook was not called"
     end
 
+    test("PATCH /:passwordless_for/sign_in/:id -> after_session_confirm handles false/nil without raising") do
+      passwordless_session = create_pwless_session(token: "valid_token")
+
+      with_config(after_session_confirm: false) do
+        patch(
+          "/users/sign_in/#{passwordless_session.identifier}",
+          params: {passwordless: {token: "valid_token"}}
+        )
+      end
+
+      assert_equal 303, status
+      assert_equal passwordless_session.id, pwless_session(User)
+    end
+
     test("PATCH /:passwordless_for/sign_in/:id -> after_session_confirm not called on invalid token") do
       user = create_user(email: "test@example.com")
       passwordless_session = create_pwless_session(authenticatable: user, token: "valid_token")
