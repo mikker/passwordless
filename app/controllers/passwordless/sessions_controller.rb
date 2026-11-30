@@ -66,7 +66,7 @@ module Passwordless
       # safe. We don't want to sign in the user in that case.
       return head(:ok) if request.head?
 
-      @session = passwordless_session
+      @session = find_passwordless_session_or_paranoid
 
       if Passwordless.config.confirm_on_get
         authenticate_and_sign_in(@session, params[:token])
@@ -140,7 +140,14 @@ module Passwordless
     private
 
     def authenticate_and_sign_in(session, token)
-      unless session.persisted? && session.authenticate(token)
+      unless session.persisted?
+        return redirect_to_failure(:too_many_attempts) if record_paranoid_attempt_exceeded?(session)
+
+        flash.now.alert = I18n.t("passwordless.sessions.errors.invalid_token")
+        return render(:show, status: :forbidden)
+      end
+
+      unless session.authenticate(token)
         return redirect_to_failure(:too_many_attempts) if session.max_attempts_exceeded?
 
         flash.now.alert = I18n.t("passwordless.sessions.errors.invalid_token")
@@ -160,6 +167,16 @@ module Passwordless
       redirect_to_failure(:token_claimed)
     rescue Errors::SessionTimedOutError
       redirect_to_failure(:session_expired)
+    end
+
+    def record_paranoid_attempt_exceeded?(session)
+      max = Passwordless.config.max_token_attempts
+      return false unless max
+
+      key = "passwordless_paranoid_attempts--#{session.identifier}"
+      attempts = (self.session[key] || 0) + 1
+      self.session[key] = attempts
+      attempts >= max
     end
 
     def redirect_to_failure(error)

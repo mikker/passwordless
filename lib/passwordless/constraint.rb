@@ -7,7 +7,7 @@ module Passwordless
   class Constraint
     include ControllerHelpers
 
-    attr_reader :authenticatable_type, :predicate, :session
+    attr_reader :authenticatable_type, :predicate
 
     # @param [Class] authenticatable_type Authenticatable class
     # @option options [Proc] :if A lambda that takes an authenticatable and returns a boolean
@@ -18,9 +18,7 @@ module Passwordless
     end
 
     def matches?(request)
-      # used in authenticate_by_session
-      @session = request.session
-      authenticatable = authenticate_by_session(authenticatable_type)
+      authenticatable = authenticate_by_session(authenticatable_type, request.session)
       !!(authenticatable && predicate.call(authenticatable))
     end
   end

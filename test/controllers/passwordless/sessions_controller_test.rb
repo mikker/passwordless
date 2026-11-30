@@ -112,16 +112,29 @@ module Passwordless
       assert_equal 302, status
       assert_equal 0, ActionMailer::Base.deliveries.size
 
-      with_config(paranoid: true) do
+      with_config(paranoid: true, max_token_attempts: 2) do
         follow_redirect!
+        verify_path = path
         assert_equal 200, status
         assert_template "passwordless/sessions/show"
-        assert_match %r{^/users/sign_in/[0-9a-f-]{36}$}, path
+        assert_match %r{^/users/sign_in/[0-9a-f-]{36}$}, verify_path
 
-        patch(path, params: {passwordless: {token: "ANYTOK"}})
+        # Confirm GET route renders form instead of 404 (no existence oracle)
+        get("#{verify_path}/ANYTOK")
+        assert_equal 200, status
+        assert_template "passwordless/sessions/confirm"
+
+        # Failed attempts match real session lockout behavior (403 then 303)
+        patch(verify_path, params: {passwordless: {token: "ANYTOK"}})
         assert_equal 403, status
         assert_template "passwordless/sessions/show"
         assert_match "Token is invalid", flash.alert
+        assert_nil pwless_session(User)
+
+        patch(verify_path, params: {passwordless: {token: "ANYTOK"}})
+        assert_equal 303, status
+        assert_redirected_to "/"
+        assert_match "Too many invalid attempts", flash.alert
         assert_nil pwless_session(User)
       end
     end
