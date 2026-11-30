@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (Unreleased)
+## 2.0.0.beta1
 
 ### Breaking changes
 
@@ -13,6 +13,13 @@
 - `ControllerHelpers#sign_in` no longer copies arbitrary pre-login session keys across `reset_session`; only Passwordless's redirect key, `flash`, and keys listed in `config.preserve_session_keys` are preserved
 - `config.paranoid = true` no longer persists orphaned `Passwordless::Session` rows for unknown users
 - Remove the unused `Passwordless::ApplicationController` (and its `#passwordless_controller?`) and fold `Passwordless::TokenDigest` into `Passwordless.digest`
+
+### Security
+
+- Enforce subclass check in `ControllerHelpers#authenticate_by_session` for STI models
+- Remove shared mutable `@session` state from `Passwordless::Constraint` (thread-safe under Puma)
+- Close deterministic `paranoid`-mode existence oracles on `GET /sign_in/:id/:token` and lockout
+- Enforce `max_token_attempts` atomically in `Session#authenticate` and preserve `Session#identifier` on updates
 
 ### Added
 
