@@ -64,8 +64,12 @@ module Passwordless
 
       # allow usage outside controllers
       if defined?(reset_session)
-        preserved_keys = [redirect_session_key(passwordless_session.authenticatable_type), "flash", *Passwordless.config.preserve_session_keys]
-        preserved = session.to_hash.slice(*preserved_keys.map(&:to_s))
+        allowed_keys = [
+          redirect_session_key(passwordless_session.authenticatable_type),
+          "flash",
+          *Passwordless.config.preserve_session_keys
+        ].map(&:to_s)
+        preserved = session.to_hash.select { |k, _| allowed_keys.include?(k.to_s) }
 
         reset_session
         preserved.each_pair { |k, v| session[k] = v }

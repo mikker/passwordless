@@ -56,10 +56,10 @@ module Passwordless
 
       redirect_key = Helpers.redirect_session_key(User)
       controller = controller_class.new({
-        redirect_key.to_s => "/secret",
+        redirect_key => "/secret",
         "flash" => {"notice" => "hi"},
         "attacker_key" => "evil",
-        "cart_id" => 42
+        cart_id: 42
       })
 
       with_config(preserve_session_keys: [:cart_id]) do
@@ -67,9 +67,9 @@ module Passwordless
       end
 
       assert_equal pwless_session.id, controller.session[Helpers.session_key(User)]
-      assert_equal "/secret", controller.session[redirect_key.to_s]
+      assert_equal "/secret", controller.session[redirect_key]
       assert_equal({"notice" => "hi"}, controller.session["flash"])
-      assert_equal 42, controller.session["cart_id"]
+      assert_equal 42, controller.session[:cart_id]
       assert_nil controller.session["attacker_key"]
     end
   end
