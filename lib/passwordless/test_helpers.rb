@@ -66,7 +66,7 @@ module Passwordless
         )
 
         visit(magic_link)
-        click_button(I18n.t("passwordless.sessions.confirm.confirm")) unless Passwordless.config.confirm_on_get
+        click_button(I18n.t("passwordless.sessions.confirm.confirm"))
       end
     end
   end

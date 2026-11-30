@@ -6,6 +6,8 @@ module Passwordless
       extend Passwordless::ControllerHelpers
     end
 
+    include ActionMailer::TestHelper
+
     def create_user(attrs = {})
       User.create!(attrs.reverse_merge(email: next_email))
     end
@@ -42,10 +44,10 @@ module Passwordless
     test("POST /:passwordless_for/sign_in -> SUCCESS") do
       create_user(email: "a@a")
 
-      post("/users/sign_in", params: {passwordless: {email: "a@a"}})
+      assert_emails(1) do
+        post("/users/sign_in", params: {passwordless: {email: "a@a"}})
+      end
       assert_equal 302, status
-
-      assert_equal 1, ActionMailer::Base.deliveries.size
 
       follow_redirect!
       assert_equal "/users/sign_in/#{Session.last!.identifier}", path
@@ -54,10 +56,10 @@ module Passwordless
     test("POST /:passwordless_for/sign_in -> SUCCESS / malformed email") do
       create_user(email: "a_XYZ@a")
 
-      post("/users/sign_in", params: {passwordless: {email: "     a_xyZ@a "}})
+      assert_emails(1) do
+        post("/users/sign_in", params: {passwordless: {email: "     a_xyZ@a "}})
+      end
       assert_equal 302, status
-
-      assert_equal 1, ActionMailer::Base.deliveries.size
 
       follow_redirect!
       assert_equal "/users/sign_in/#{Session.last!.identifier}", path
@@ -92,9 +94,10 @@ module Passwordless
 
       User.create!(email: "heres the trick")
 
-      post("/users/sign_in", params: {passwordless: {email: "something else"}})
+      assert_emails(1) do
+        post("/users/sign_in", params: {passwordless: {email: "something else"}})
+      end
 
-      assert_equal 1, ActionMailer::Base.deliveries.size
       assert_equal "heres the trick", ActionMailer::Base.deliveries.last.to
     ensure
       class << User
@@ -314,12 +317,10 @@ module Passwordless
       passwordless_session = create_pwless_session(token: "hi")
       passwordless_session.claim!
 
-      with_config(restrict_token_reuse: true) do
-        patch(
-          "/users/sign_in/#{passwordless_session.identifier}",
-          params: {passwordless: {token: "hi"}}
-        )
-      end
+      patch(
+        "/users/sign_in/#{passwordless_session.identifier}",
+        params: {passwordless: {token: "hi"}}
+      )
 
       assert_equal 303, status
 
@@ -439,18 +440,6 @@ module Passwordless
       assert_equal 200, status
       assert_includes response.body, 'name="destination_path"'
       assert_includes response.body, 'value="/secret"'
-    end
-
-    test("GET /:passwordless_for/sign_in/:id/:token signs in immediately when confirm_on_get is true") do
-      passwordless_session = create_pwless_session(token: "hi")
-
-      with_config(confirm_on_get: true) do
-        get "/users/sign_in/#{passwordless_session.identifier}/hi"
-      end
-
-      assert_equal 303, status
-      assert_equal passwordless_session.id, pwless_session(User)
-      assert passwordless_session.reload.claimed?
     end
 
     test("DELETE /:passwordless_for/sign_out") do

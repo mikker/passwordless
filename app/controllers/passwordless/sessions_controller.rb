@@ -55,9 +55,8 @@ module Passwordless
 
     # get "/:resource/sign_in/:id/:token"
     #   User visits the link sent to them via email.
-    #   By default, renders a confirmation form so email link scanners and
-    #   prefetchers cannot consume single-use tokens via GET.
-    #   When `Passwordless.config.confirm_on_get` is true, signs in immediately.
+    #   Renders a confirmation form so email link scanners and prefetchers
+    #   cannot consume single-use tokens via GET.
     #
     # @see ControllerHelpers#sign_in
     # @see ControllerHelpers#save_passwordless_redirect_location!
@@ -67,14 +66,9 @@ module Passwordless
       return head(:ok) if request.head?
 
       @session = find_passwordless_session_or_paranoid
-
-      if Passwordless.config.confirm_on_get
-        authenticate_and_sign_in(@session, params[:token])
-      else
-        @token = params[:token]
-        @destination_path = params[:destination_path]
-        render(:confirm)
-      end
+      @token = params[:token]
+      @destination_path = params[:destination_path]
+      render(:confirm)
     end
 
     # delete '/:resource/sign_out'

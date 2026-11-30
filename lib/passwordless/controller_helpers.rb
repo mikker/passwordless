@@ -64,7 +64,7 @@ module Passwordless
     def sign_in(passwordless_session)
       raise Passwordless::Errors::SessionTimedOutError if passwordless_session.timed_out?
 
-      passwordless_session.claim! if Passwordless.config.restrict_token_reuse
+      passwordless_session.claim!
 
       # allow usage outside controllers
       if defined?(reset_session)
