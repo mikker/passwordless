@@ -30,15 +30,6 @@ module Dummy
 
     config.action_mailer.default_url_options = {host: "localhost", port: "3000"}
     routes.default_url_options[:host] = "localhost:3000"
-
-    case Rails::VERSION::MAJOR
-    when 6
-      I18n.available_locales = %i[en test]
-    when 7..Float::INFINITY
-      config.i18n.available_locales = %i[en test]
-
-      # Silence deprecation warning
-      config.active_support.cache_format_version = 7.0
-    end
+    config.i18n.available_locales = %i[en test]
   end
 end
