@@ -22,5 +22,15 @@ module Passwordless
 
       assert_equal "CHANGE_ME@example.com", Passwordless.config.default_from_address
     end
+
+    test("reset_config! isolates mutable default collections") do
+      Passwordless.config.preserve_session_keys << :cart_id
+      Passwordless.config.redirect_to_response_options[:allow_other_host] = true
+
+      Passwordless.reset_config!
+
+      assert_equal [], Passwordless.config.preserve_session_keys
+      assert_equal({}, Passwordless.config.redirect_to_response_options)
+    end
   end
 end
