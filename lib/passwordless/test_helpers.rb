@@ -5,8 +5,7 @@ module Passwordless
         extend ControllerHelpers
       end
 
-      def passwordless_sign_out(cls = nil)
-        cls ||= "User".constantize
+      def passwordless_sign_out(cls = ::User)
         @request.session.delete(H.session_key(cls))
       end
 
@@ -17,8 +16,7 @@ module Passwordless
     end
 
     module RequestTestCase
-      def passwordless_sign_out(cls = nil)
-        cls ||= "User".constantize
+      def passwordless_sign_out(cls = ::User)
         resource = cls.model_name.to_s.tableize
 
         dest = Passwordless.context.path_for(resource, action: "destroy")
@@ -42,8 +40,7 @@ module Passwordless
     end
 
     module SystemTestCase
-      def passwordless_sign_out(cls = nil, only_path: false)
-        cls ||= "User".constantize
+      def passwordless_sign_out(cls = ::User, only_path: false)
         resource = cls.model_name.to_s.tableize
         sign_out_url = Passwordless.context.url_for(resource, action: "destroy", only_path: only_path)
 
@@ -73,15 +70,15 @@ module Passwordless
 end
 
 if defined?(ActiveSupport::TestCase)
-  ActiveSupport::TestCase.send(:include, ::Passwordless::TestHelpers::ControllerTestCase)
+  ActiveSupport::TestCase.include(::Passwordless::TestHelpers::ControllerTestCase)
 end
 
 if defined?(ActionDispatch::SystemTestCase)
-  ActionDispatch::SystemTestCase.send(:include, ::Passwordless::TestHelpers::SystemTestCase)
+  ActionDispatch::SystemTestCase.include(::Passwordless::TestHelpers::SystemTestCase)
 end
 
 if defined?(ActionDispatch::IntegrationTest)
-  ActionDispatch::IntegrationTest.send(:include, ::Passwordless::TestHelpers::RequestTestCase)
+  ActionDispatch::IntegrationTest.include(::Passwordless::TestHelpers::RequestTestCase)
 end
 
 if defined?(RSpec)
