@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Make the 2.0 migration skip `token_digest`/`expires_at` indexes that already exist, so apps upgrading from 1.x with their own `token_digest` index can migrate
+- Make the system-test `passwordless_sign_in` helper wait for the confirmation to finish before returning, so the next `visit` no longer races it
+- Raise a `NoMethodError` that points to the upgrade guide when setting removed 1.x options (`restrict_token_reuse`, `combat_brute_force_attacks`)
+- Ship the upgrade guides (`docs/upgrading_to_*.md`) in the gem
+
 ## 2.0.0.beta1
 
 ### Breaking changes
