@@ -38,7 +38,8 @@ $ bin/rails passwordless_engine:install:migrations
 
 ### Upgrading
 
-See [Upgrading to Passwordless 1.0](docs/upgrading_to_1_0.md) for more details.
+- [Upgrading to Passwordless 2.0](docs/upgrading_to_2_0.md)
+- [Upgrading to Passwordless 1.0](docs/upgrading_to_1_0.md)
 
 ## Usage
 

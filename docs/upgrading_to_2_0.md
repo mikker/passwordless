@@ -99,9 +99,12 @@ In 1.x, Passwordless only shipped a plain-text email template (`sign_in.text.erb
 
 In 2.0, Passwordless ships a clean, minimal HTML template (`app/views/passwordless/mailer/sign_in.html.erb`) alongside `sign_in.text.erb`, so sign-in emails are now multipart (`multipart/alternative`).
 
+- **Existing custom mailer view (`app/views/passwordless/mailer/sign_in.text.erb`):** If your app previously ran `bin/rails generate passwordless:views` or created a local `app/views/passwordless/mailer/sign_in.text.erb`, you will **not** automatically get the bundled HTML email. Action Mailer stops template lookup at your app's view path as soon as it finds a matching template (`sign_in.text.erb`), so it sends plain text only and never falls back to the gem's `sign_in.html.erb`.
+  - To use the bundled multipart HTML + plain-text email (customizing copy via `passwordless.mailer.sign_in.*` I18n keys if needed), delete `app/views/passwordless/mailer/sign_in.text.erb`.
+  - To keep custom mailer views, run `bin/rails generate passwordless:views` or add `app/views/passwordless/mailer/sign_in.html.erb` alongside your `sign_in.text.erb`.
 - **Tests asserting `email.body`:** Because multipart emails store their bodies on `email.text_part.body` and `email.html_part.body` (leaving `email.body` empty), update any tests that match `email.body.to_s` to check `email.text_part.body.to_s` or `email.html_part.body.to_s`.
 - **Customizing the email:** Run `bin/rails generate passwordless:views` to copy both `sign_in.html.erb` and `sign_in.text.erb` into your app.
-- **Plain-text only:** If you prefer plain-text-only emails, override `Passwordless::Mailer` or remove `app/views/passwordless/mailer/sign_in.html.erb` in a custom mailer view path.
+- **Plain-text only:** If you prefer plain-text-only emails, override `Passwordless::Mailer` or keep only `app/views/passwordless/mailer/sign_in.text.erb` in your app's view path.
 
 ## Removed internal classes (`Passwordless::ApplicationController`, `Passwordless::TokenDigest`)
 
