@@ -67,6 +67,12 @@ module Passwordless
 
         visit(magic_link)
         click_button(I18n.t("passwordless.sessions.confirm.confirm"))
+
+        # Async drivers return from click_button before the confirmation
+        # finishes, so wait until the browser has left this session's sign-in
+        # pages. Otherwise the test's next visit races the sign-in request.
+        sign_in_path = Passwordless.context.path_for(session, action: "update", id: session.to_param)
+        page.assert_no_current_path(%r{\A#{Regexp.escape(sign_in_path)}(/|\z)})
       end
     end
   end
