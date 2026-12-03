@@ -58,8 +58,30 @@ module Passwordless
       end
     )
 
+    REMOVED_OPTIONS = {
+      restrict_token_reuse: "Tokens are always single-use now.",
+      combat_brute_force_attacks: "Failed guesses are capped per session by `config.max_token_attempts` instead."
+    }.freeze
+
     def initialize
       set_defaults!
+    end
+
+    private
+
+    def method_missing(name, *args)
+      option = name.to_s.delete_suffix("=").to_sym
+      return super unless REMOVED_OPTIONS.key?(option)
+
+      raise(
+        NoMethodError.new(
+          "Passwordless 2.0 removed `config.#{option}`. #{REMOVED_OPTIONS[option]} " \
+          "Remove it from your Passwordless configuration. See docs/upgrading_to_2_0.md " \
+          "(https://github.com/mikker/passwordless/blob/master/docs/upgrading_to_2_0.md).",
+          name,
+          receiver: self
+        )
+      )
     end
   end
 
