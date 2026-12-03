@@ -13,7 +13,7 @@ Gem::Specification.new do |s|
   s.summary = "Add authentication to your app without all the ickyness of passwords."
   s.license = "MIT"
 
-  s.files = Dir["{app,config,db,lib}/**/*", "MIT-LICENSE", "Rakefile", "README.md"]
+  s.files = Dir["{app,config,db,lib}/**/*", "docs/upgrading_to_*.md", "MIT-LICENSE", "Rakefile", "README.md"]
   s.metadata = {
     "source_code_uri" => "https://github.com/mikker/passwordless",
     "changelog_uri" => "https://github.com/mikker/passwordless/blob/master/CHANGELOG.md",
